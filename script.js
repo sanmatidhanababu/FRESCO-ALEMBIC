@@ -17,9 +17,17 @@ const player = {
   y: 507,
   speed: 175,
   walking: false,
+  quietWalking: false,
   facing: 1,
   target: null,
   pendingInteraction: false
+};
+const sentries = [
+  { x: 215, y: 493, minX: 165, maxX: 475, direction: 1, speed: 34, mode: "patrol", alertTimer: 0 },
+  { x: 745, y: 493, minX: 485, maxX: 795, direction: -1, speed: 32, mode: "patrol", alertTimer: 0 }
+];
+const stealth = {
+  noise: 0
 };
 const networkNodes = [
   [390, 365],
@@ -160,6 +168,7 @@ function drawWorkshop(time = 0) {
   );
   drawNetworkHardware(ctx, time);
   drawCondensationEffects(ctx, time);
+  drawSentries(ctx, time);
   drawPlayer(ctx, player, time);
   drawAmbientMotes(ctx, time);
   drawVignette(ctx);
@@ -944,14 +953,14 @@ function drawCondensationEffects(ctx, time) {
           ctx.beginPath();
           ctx.ellipse(568 + Math.sin(segment * Math.PI * 3) * 2, 268 + segment * 39, 2, 3, 0, 0, Math.PI * 2);
           ctx.fill();
-        } else if (!apparatus.condenserOn || isHeaterOverTemperature()) {
+        } else {
           const segment = (progress - 0.76) / 0.24;
           ctx.fillStyle = liquidColor;
           ctx.beginPath();
           ctx.ellipse(570 + segment * 42, 332, 2.2, 1.7, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else {
+      } else if (!apparatus.condenserOn || isHeaterOverTemperature()) {
         const rise = progress * 23;
         ctx.globalAlpha = 0.75 - progress * 0.6;
         ctx.fillStyle = "rgba(255, 220, 159, 0.9)";
@@ -989,9 +998,120 @@ function drawCondensationEffects(ctx, time) {
   ctx.restore();
 }
 
+function drawSentries(ctx, time) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(227, 204, 157, 0.18)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 9]);
+  ctx.beginPath();
+  ctx.moveTo(165, 498);
+  ctx.lineTo(475, 498);
+  ctx.moveTo(485, 498);
+  ctx.lineTo(795, 498);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  sentries.forEach((sentry, index) => {
+    const stride = sentry.mode === "patrol" || sentry.mode === "investigating"
+      ? Math.sin(time * 7 + index) * 2.5
+      : 0;
+    const alert = sentry.mode !== "patrol";
+    const x = sentry.x;
+    const y = sentry.y;
+    const direction = sentry.direction;
+
+    ctx.save();
+    if (alert) {
+      ctx.fillStyle = "rgba(207, 82, 55, 0.12)";
+      ctx.beginPath();
+      ctx.ellipse(x, y - 22, 28, 37, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(17, 18, 24, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 13, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#302a30";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 9);
+    ctx.lineTo(x - 5 - stride, y - 1);
+    ctx.moveTo(x + 4, y - 9);
+    ctx.lineTo(x + 5 + stride, y - 1);
+    ctx.stroke();
+
+    const cloak = ctx.createLinearGradient(x - 10, 0, x + 10, 0);
+    cloak.addColorStop(0, alert ? "#713d3c" : "#394656");
+    cloak.addColorStop(0.5, alert ? "#a05243" : "#5d6871");
+    cloak.addColorStop(1, alert ? "#623a3a" : "#343b4a");
+    ctx.fillStyle = cloak;
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y - 31);
+    ctx.quadraticCurveTo(x, y - 34, x + 6, y - 31);
+    ctx.lineTo(x + 10, y - 7);
+    ctx.quadraticCurveTo(x, y - 4, x - 10, y - 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = alert ? "#e8bd76" : "#c1a36a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 29);
+    ctx.lineTo(x, y - 8);
+    ctx.stroke();
+    ctx.fillStyle = "#d7ad83";
+    ctx.beginPath();
+    ctx.arc(x, y - 38, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = alert ? "#9a563e" : "#74563f";
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y - 39);
+    ctx.lineTo(x - 5, y - 47);
+    ctx.lineTo(x + 5, y - 47);
+    ctx.lineTo(x + 7, y - 39);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#d6b779";
+    ctx.fillRect(x - 8, y - 40, 16, 2);
+
+    const spearX = x + direction * 13;
+    ctx.strokeStyle = "#6e5038";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(spearX, y - 4);
+    ctx.lineTo(spearX + direction * 2, y - 51);
+    ctx.stroke();
+    ctx.fillStyle = "#dbbf7c";
+    ctx.beginPath();
+    ctx.moveTo(spearX + direction * 2, y - 57);
+    ctx.lineTo(spearX - 1, y - 50);
+    ctx.lineTo(spearX + 4, y - 50);
+    ctx.closePath();
+    ctx.fill();
+
+    if (alert) {
+      ctx.fillStyle = sentry.mode === "alert" ? "#b74739" : "#bf8440";
+      ctx.beginPath();
+      ctx.arc(x, y - 58, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff0d0";
+      ctx.font = "bold 8px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("!", x, y - 55);
+    }
+    ctx.restore();
+  });
+}
+
 function drawPlayer(ctx, character, time) {
-  const stride = character.walking ? Math.sin(time * 13) * 4 : 0;
-  const bob = character.walking ? Math.abs(Math.sin(time * 13)) * 1.5 : 0;
+  const strideRate = character.quietWalking ? 8 : 13;
+  const strideAmount = character.quietWalking ? 1.5 : 4;
+  const stride = character.walking ? Math.sin(time * strideRate) * strideAmount : 0;
+  const bob = character.walking ? Math.abs(Math.sin(time * strideRate)) * (character.quietWalking ? 0.5 : 1.5) : 0;
   const x = character.x;
   const y = character.y - bob;
   const direction = character.facing;
@@ -1514,6 +1634,11 @@ const alchemyScore = document.querySelector("#alchemy-score");
 const impureCount = document.querySelector("#impure-count");
 const collectionProgressBar = document.querySelector("#collection-progress");
 const collectionFill = document.querySelector("#collection-fill");
+const sentryWatch = document.querySelector("#sentry-watch");
+const noiseStatus = document.querySelector("#noise-status");
+const noiseMeter = document.querySelector("#noise-meter");
+const noiseFill = document.querySelector("#noise-fill");
+const sentryWarning = document.querySelector("#sentry-warning");
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
 const leftTemperatureFill = document.querySelector("#left-temperature-fill");
@@ -1560,6 +1685,11 @@ if (
   !(impureCount instanceof HTMLElement) ||
   !(collectionProgressBar instanceof HTMLElement) ||
   !(collectionFill instanceof HTMLElement) ||
+  !(sentryWatch instanceof HTMLElement) ||
+  !(noiseStatus instanceof HTMLElement) ||
+  !(noiseMeter instanceof HTMLElement) ||
+  !(noiseFill instanceof HTMLElement) ||
+  !(sentryWarning instanceof HTMLElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -1913,6 +2043,7 @@ function toggleApparatusComponent(component) {
   player.target = null;
   player.pendingInteraction = false;
   player.walking = false;
+  player.quietWalking = false;
 
   switch (component) {
     case "power":
@@ -1953,6 +2084,7 @@ function toggleApparatusComponent(component) {
   ) {
     apparatus.batchPure = false;
   }
+  emitNoise(14);
   updateSystemStatus();
 }
 
@@ -2006,6 +2138,97 @@ function movePlayer(dx, dy) {
   return { moved, blocked };
 }
 
+function emitNoise(amount) {
+  stealth.noise = Math.min(100, stealth.noise + amount);
+}
+
+function updateSentries(deltaTime) {
+  sentries.forEach((sentry) => {
+    const distance = Math.hypot(player.x - sentry.x, player.y - sentry.y);
+    const heardNoise = stealth.noise >= 55 && distance <= 95 + stealth.noise;
+
+    if (heardNoise) {
+      if (sentry.mode === "patrol") {
+        sentry.mode = "investigating";
+      }
+      sentry.alertTimer = 3.5;
+    } else if (sentry.mode !== "patrol") {
+      sentry.alertTimer = Math.max(0, sentry.alertTimer - deltaTime);
+    }
+
+    if (sentry.mode === "patrol") {
+      sentry.x += sentry.direction * sentry.speed * deltaTime;
+      if (sentry.x <= sentry.minX || sentry.x >= sentry.maxX) {
+        sentry.x = Math.max(sentry.minX, Math.min(sentry.maxX, sentry.x));
+        sentry.direction *= -1;
+      }
+      return;
+    }
+
+    if (!heardNoise && sentry.alertTimer <= 0 && stealth.noise < 28) {
+      sentry.mode = "patrol";
+      return;
+    }
+
+    sentry.direction = player.x >= sentry.x ? 1 : -1;
+    if (distance <= 34) {
+      sentry.mode = "alert";
+    } else {
+      sentry.mode = "investigating";
+      sentry.x += sentry.direction * 52 * deltaTime;
+    }
+  });
+}
+
+function updateStealth(deltaTime) {
+  const noiseChange = player.walking
+    ? (player.quietWalking ? 5 : 42) * deltaTime
+    : -32 * deltaTime;
+  stealth.noise = Math.max(0, Math.min(100, stealth.noise + noiseChange));
+  updateSentries(deltaTime);
+
+  const spotted = sentries.some((sentry) => sentry.mode === "alert");
+  const investigating = sentries.some((sentry) => sentry.mode !== "patrol");
+  let noiseState;
+  let status;
+  let warning;
+
+  if (spotted) {
+    noiseState = "spotted";
+    status = "SPOTTED";
+    warning = "Sentry alert! Stay quiet and create distance while the patrol settles.";
+  } else if (investigating) {
+    noiseState = "investigating";
+    status = "INVESTIGATING";
+    warning = "A sentry is investigating your noise. Stop moving or hold SHIFT to slip away.";
+  } else if (stealth.noise >= 55) {
+    noiseState = "loud";
+    status = "TOO LOUD";
+    warning = "Too much noise! Sentries can hear you—pause or hold SHIFT to quiet your steps.";
+  } else if (stealth.noise >= 25) {
+    noiseState = "audible";
+    status = "AUDIBLE";
+    warning = "Your footsteps carry. Hold SHIFT or pause to lower the noise.";
+  } else {
+    noiseState = "quiet";
+    status = "QUIET";
+    warning = "Quiet steps. Hold SHIFT to move softly past the sentries.";
+  }
+
+  if (sentryWatch.dataset.noiseState !== noiseState) {
+    sentryWatch.dataset.noiseState = noiseState;
+  }
+  if (noiseStatus.textContent !== status) {
+    noiseStatus.textContent = status;
+  }
+  if (sentryWarning.textContent !== warning) {
+    sentryWarning.textContent = warning;
+  }
+  noiseMeter.setAttribute("aria-valuenow", String(Math.round(stealth.noise)));
+  noiseMeter.setAttribute("aria-valuetext", `${Math.round(stealth.noise)} out of 100; ${status.toLowerCase()}`);
+  noiseFill.style.width = `${stealth.noise}%`;
+}
+
 function interactWithAlembic() {
   const distance = Math.hypot(player.x - 478, player.y - 426);
 
@@ -2040,11 +2263,14 @@ function updatePlayer(deltaTime) {
   if (horizontal !== 0 || vertical !== 0) {
     cancelPendingInteraction();
     player.target = null;
+    const quietMode = keysDown.has("shift");
     const magnitude = Math.hypot(horizontal, vertical);
-    const dx = (horizontal / magnitude) * player.speed * deltaTime;
-    const dy = (vertical / magnitude) * player.speed * deltaTime;
+    const moveSpeed = quietMode ? player.speed * 0.4 : player.speed;
+    const dx = (horizontal / magnitude) * moveSpeed * deltaTime;
+    const dy = (vertical / magnitude) * moveSpeed * deltaTime;
     const movement = movePlayer(dx, dy);
     player.walking = movement.moved;
+    player.quietWalking = movement.moved && quietMode;
     if (horizontal !== 0) {
       player.facing = Math.sign(horizontal);
     }
@@ -2053,6 +2279,7 @@ function updatePlayer(deltaTime) {
 
   if (!player.target) {
     player.walking = false;
+    player.quietWalking = false;
     return;
   }
 
@@ -2063,6 +2290,7 @@ function updatePlayer(deltaTime) {
   if (distance <= 2) {
     player.target = null;
     player.walking = false;
+    player.quietWalking = false;
     if (player.pendingInteraction) {
       player.pendingInteraction = false;
       toggleApparatusComponent("power");
@@ -2070,9 +2298,12 @@ function updatePlayer(deltaTime) {
     return;
   }
 
-  const step = Math.min(player.speed * deltaTime, distance);
+  const quietMode = keysDown.has("shift");
+  const moveSpeed = quietMode ? player.speed * 0.4 : player.speed;
+  const step = Math.min(moveSpeed * deltaTime, distance);
   const movement = movePlayer((dx / distance) * step, (dy / distance) * step);
   player.walking = movement.moved;
+  player.quietWalking = movement.moved && quietMode;
   if (Math.abs(dx) > 0.5) {
     player.facing = Math.sign(dx);
   }
@@ -2158,6 +2389,11 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
+  if (key === "shift") {
+    keysDown.add(key);
+    return;
+  }
+
   if (key === "e" && !event.repeat) {
     event.preventDefault();
     interactWithAlembic();
@@ -2171,6 +2407,7 @@ document.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => {
   keysDown.clear();
   player.walking = false;
+  player.quietWalking = false;
 });
 
 function applyLevel(levelId) {
@@ -2210,6 +2447,7 @@ function animateScene(timestamp) {
     const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
     updatePlayer(deltaTime);
+    updateStealth(deltaTime);
     updateTemperatures(deltaTime);
     updateApparatus(deltaTime);
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
@@ -2238,6 +2476,7 @@ function stopSceneAnimation() {
   player.target = null;
   cancelPendingInteraction();
   player.walking = false;
+  player.quietWalking = false;
   drawWorkshop(0);
 }
 
@@ -2360,3 +2599,4 @@ motionPreference.addEventListener("change", startSceneAnimation);
 
 applyLevel(selectedLevelId);
 updateSystemStatus();
+updateStealth(0);

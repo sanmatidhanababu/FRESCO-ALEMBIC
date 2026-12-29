@@ -999,6 +999,103 @@ h1 em {
   font-style: italic;
 }
 
+.sentry-watch {
+  margin-top: 11px;
+  padding: 9px 10px;
+  border: 1px solid rgba(68, 65, 58, 0.16);
+  background: rgba(244, 238, 223, 0.58);
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.noise-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.noise-summary span {
+  color: #82785f;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.noise-summary strong {
+  color: #64816a;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.noise-meter {
+  height: 6px;
+  margin: 7px 0 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(69, 70, 78, 0.16);
+}
+
+.noise-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #6d9c83;
+  transition: width 120ms linear, background 160ms ease;
+}
+
+.sentry-watch p {
+  margin: 0;
+  color: #746e62;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sentry-watch[data-noise-state="audible"] {
+  border-color: rgba(190, 131, 54, 0.5);
+}
+
+.sentry-watch[data-noise-state="audible"] .noise-summary strong {
+  color: #a66e32;
+}
+
+.sentry-watch[data-noise-state="audible"] .noise-meter span {
+  background: #d3a452;
+}
+
+.sentry-watch[data-noise-state="loud"] {
+  border-color: rgba(190, 105, 48, 0.7);
+  background: rgba(239, 216, 171, 0.36);
+}
+
+.sentry-watch[data-noise-state="loud"] .noise-summary strong,
+.sentry-watch[data-noise-state="loud"] p {
+  color: #a65b2f;
+}
+
+.sentry-watch[data-noise-state="loud"] .noise-meter span {
+  background: #d57d3c;
+}
+
+.sentry-watch[data-noise-state="investigating"],
+.sentry-watch[data-noise-state="spotted"] {
+  border-color: rgba(174, 76, 58, 0.78);
+  background: rgba(190, 91, 68, 0.13);
+}
+
+.sentry-watch[data-noise-state="investigating"] .noise-summary strong,
+.sentry-watch[data-noise-state="investigating"] p,
+.sentry-watch[data-noise-state="spotted"] .noise-summary strong,
+.sentry-watch[data-noise-state="spotted"] p {
+  color: #a34032;
+}
+
+.sentry-watch[data-noise-state="investigating"] .noise-meter span,
+.sentry-watch[data-noise-state="spotted"] .noise-meter span {
+  background: #b63c32;
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;
