@@ -30,10 +30,17 @@ const stealth = {
   noise: 0
 };
 const PLASTER_DRY_TIME = 180;
+const LEVEL2_PLASTER_DRY_TIME = 120;
+let activePlasterDryTime = PLASTER_DRY_TIME;
 const plaster = {
   remaining: PLASTER_DRY_TIME,
   dryness: 0,
   expired: false
+};
+const level2State = {
+  leftDone: false,
+  rightDone: false,
+  baselineCollected: 0
 };
 const networkNodes = [
   [390, 365],
@@ -1684,6 +1691,17 @@ const level1Status = document.querySelector("#level1-status");
 const level1ElixirCount = document.querySelector("#level1-elixir-count");
 const level1Score = document.querySelector("#level1-score");
 const continueLevel2Button = document.querySelector("#continue-level2");
+const level2Guide = document.querySelector("#level2-guide");
+const level2LaneLeft = document.querySelector("#level2-lane-left");
+const level2LaneLeftStatus = document.querySelector("#level2-lane-left-status");
+const level2LaneRight = document.querySelector("#level2-lane-right");
+const level2LaneRightStatus = document.querySelector("#level2-lane-right-status");
+const level2ElixirProgress = document.querySelector("#level2-elixir-progress");
+const level2Hint = document.querySelector("#level2-hint");
+const level2Completion = document.querySelector("#level2-completion");
+const level2FinalElixirs = document.querySelector("#level2-final-elixirs");
+const level2FinalScore = document.querySelector("#level2-final-score");
+const continueLevel3Button = document.querySelector("#continue-level3");
 const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
@@ -1749,6 +1767,17 @@ if (
   !(level1ElixirCount instanceof HTMLElement) ||
   !(level1Score instanceof HTMLElement) ||
   !(continueLevel2Button instanceof HTMLButtonElement) ||
+  !(level2Guide instanceof HTMLElement) ||
+  !(level2LaneLeft instanceof HTMLElement) ||
+  !(level2LaneLeftStatus instanceof HTMLElement) ||
+  !(level2LaneRight instanceof HTMLElement) ||
+  !(level2LaneRightStatus instanceof HTMLElement) ||
+  !(level2ElixirProgress instanceof HTMLElement) ||
+  !(level2Hint instanceof HTMLElement) ||
+  !(level2Completion instanceof HTMLElement) ||
+  !(level2FinalElixirs instanceof HTMLElement) ||
+  !(level2FinalScore instanceof HTMLElement) ||
+  !(continueLevel3Button instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2486,6 +2515,16 @@ function applyLevel(levelId) {
   objectiveTitle.textContent = level.objective;
   objectiveCopy.textContent = level.description;
   level1Guide.hidden = selectedLevelId !== "atelier";
+  level2Guide.hidden = selectedLevelId !== "observatory";
+  activePlasterDryTime = selectedLevelId === "observatory" ? LEVEL2_PLASTER_DRY_TIME : PLASTER_DRY_TIME;
+  sentries[0].speed = selectedLevelId === "observatory" ? 52 : 34;
+  sentries[1].speed = selectedLevelId === "observatory" ? 48 : 32;
+  if (selectedLevelId === "observatory") {
+    level2State.leftDone = false;
+    level2State.rightDone = false;
+    level2State.baselineCollected = apparatus.pureCollected;
+    resetPlaster();
+  }
 }
 
 function renderPendingLevel() {
@@ -2512,6 +2551,7 @@ function animateScene(timestamp) {
     updateTemperatures(deltaTime);
     updateApparatus(deltaTime);
     updateLevel1Guide();
+    updateLevel2Guide();
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
@@ -2671,7 +2711,7 @@ function formatPlasterTime(seconds) {
 function updatePlaster(deltaTime) {
   if (deltaTime > 0 && !plaster.expired) {
     plaster.remaining = Math.max(0, plaster.remaining - deltaTime);
-    plaster.dryness = 1 - plaster.remaining / PLASTER_DRY_TIME;
+    plaster.dryness = 1 - plaster.remaining / activePlasterDryTime;
     if (plaster.remaining <= 0) {
       plaster.expired = true;
       player.target = null;
@@ -2681,7 +2721,7 @@ function updatePlaster(deltaTime) {
     }
   }
 
-  const percentRemaining = Math.max(0, Math.min(100, (plaster.remaining / PLASTER_DRY_TIME) * 100));
+  const percentRemaining = Math.max(0, Math.min(100, (plaster.remaining / activePlasterDryTime) * 100));
   const formattedTime = formatPlasterTime(plaster.remaining);
   let state;
   let label;
@@ -2725,7 +2765,7 @@ function updatePlaster(deltaTime) {
 }
 
 function resetPlaster() {
-  plaster.remaining = PLASTER_DRY_TIME;
+  plaster.remaining = activePlasterDryTime;
   plaster.dryness = 0;
   plaster.expired = false;
   updatePlaster(0);
@@ -2801,6 +2841,60 @@ function updateLevel1Guide() {
 
 continueLevel2Button.addEventListener("click", () => {
   applyLevel("observatory");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+function updateLevel2Guide() {
+  if (selectedLevelId !== "observatory") {
+    return;
+  }
+
+  const isolatedInLevel2 = Math.max(0, apparatus.pureCollected - level2State.baselineCollected);
+  const bothHeaters = apparatus.leftHeat && apparatus.rightHeat;
+
+  if (isolatedInLevel2 >= 1 && apparatus.leftHeat && !apparatus.rightHeat) {
+    level2State.leftDone = true;
+  }
+  if (isolatedInLevel2 >= 1 && apparatus.rightHeat && !apparatus.leftHeat) {
+    level2State.rightDone = true;
+  }
+  if (isolatedInLevel2 >= 2) {
+    level2State.leftDone = true;
+    level2State.rightDone = true;
+  }
+
+  const leftActive = apparatus.powered && apparatus.leftHeat && !bothHeaters;
+  const rightActive = apparatus.powered && apparatus.rightHeat && !bothHeaters;
+
+  level2LaneLeft.dataset.state = level2State.leftDone ? "done" : leftActive ? "active" : "idle";
+  level2LaneLeftStatus.textContent = level2State.leftDone ? "ISOLATED" : leftActive ? "PURIFYING" : "READY";
+  level2LaneRight.dataset.state = level2State.rightDone ? "done" : rightActive ? "active" : "idle";
+  level2LaneRightStatus.textContent = level2State.rightDone ? "ISOLATED" : rightActive ? "PURIFYING" : "READY";
+
+  const clampedCount = Math.min(2, isolatedInLevel2);
+  level2ElixirProgress.textContent = `${clampedCount} / 2`;
+
+  if (clampedCount >= 2) {
+    level2Hint.textContent = "Excellent! Both alembic lanes purified before the plaster set.";
+  } else if (bothHeaters) {
+    level2Hint.textContent = "Warning: Both heaters are on! Turn one off to keep each lane pure.";
+  } else if (plaster.expired) {
+    level2Hint.textContent = "The lime plaster set before both lanes finished. Reset plaster to retry.";
+  } else if (clampedCount === 1) {
+    level2Hint.textContent = "One lane complete! Switch to the opposite heater while staying quiet past sentries.";
+  } else {
+    level2Hint.textContent = "Tighter timing (02:00) and faster sentries! Isolate one lane at a time to purify 2 elixirs.";
+  }
+
+  level2Completion.hidden = clampedCount < 2;
+  if (clampedCount >= 2) {
+    level2FinalElixirs.textContent = String(clampedCount);
+    level2FinalScore.textContent = String(apparatus.score);
+  }
+}
+
+continueLevel3Button.addEventListener("click", () => {
+  applyLevel("garden");
   resetPlaster();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -2808,3 +2902,4 @@ continueLevel2Button.addEventListener("click", () => {
 updateStealth(0);
 updatePlaster(0);
 updateLevel1Guide();
+updateLevel2Guide();

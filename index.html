@@ -279,6 +279,30 @@
                   <button class="level1-continue" id="continue-level2" type="button">CONTINUE TO LEVEL 2</button>
                 </div>
               </div>
+              <div class="level2-guide" id="level2-guide" aria-label="Level 2 dual-lane purification guide" hidden>
+                <p class="level2-guide-kicker">LEVEL 2 · DUAL-LANE PURIFICATION</p>
+                <div class="level2-lanes">
+                  <div class="level2-lane" id="level2-lane-left" data-state="idle">
+                    <strong>LANE A · LEFT</strong>
+                    <span id="level2-lane-left-status">READY</span>
+                  </div>
+                  <div class="level2-lane" id="level2-lane-right" data-state="idle">
+                    <strong>LANE B · RIGHT</strong>
+                    <span id="level2-lane-right-status">READY</span>
+                  </div>
+                </div>
+                <p class="level2-progress">PURE ELIXIRS ISOLATED: <strong id="level2-elixir-progress">0 / 2</strong></p>
+                <p class="level2-hint" id="level2-hint" aria-live="polite">Tighter timing (02:00) and faster sentries! Isolate one lane at a time to purify 2 elixirs.</p>
+                <div class="level1-completion" id="level2-completion" hidden>
+                  <p class="level1-congrats">Level 2 Complete! Both pure elixirs isolated.</p>
+                  <dl class="level1-stats">
+                    <div><dt>STATUS</dt><dd>COMPLETE</dd></div>
+                    <div><dt>ELIXIRS</dt><dd id="level2-final-elixirs">2</dd></div>
+                    <div><dt>SCORE</dt><dd id="level2-final-score">200</dd></div>
+                  </dl>
+                  <button class="level1-continue" id="continue-level3" type="button">CONTINUE TO LEVEL 3</button>
+                </div>
+              </div>
             </section>
 
             <section class="side-card satchel-card" aria-labelledby="satchel-title">
