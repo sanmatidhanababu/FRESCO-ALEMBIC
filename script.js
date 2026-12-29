@@ -29,6 +29,12 @@ const sentries = [
 const stealth = {
   noise: 0
 };
+const PLASTER_DRY_TIME = 180;
+const plaster = {
+  remaining: PLASTER_DRY_TIME,
+  dryness: 0,
+  expired: false
+};
 const networkNodes = [
   [390, 365],
   [478, 365],
@@ -490,6 +496,32 @@ function drawScaffolding(ctx) {
   drawScaffoldPlanks(ctx, 540, 204, 190);
   drawScaffoldLadders(ctx, 301, 207, 72);
   drawScaffoldLadders(ctx, 636, 151, 87);
+
+  if (plaster.dryness > 0.02) {
+    const dustAlpha = plaster.dryness * 0.24;
+    const red = Math.round(186 + plaster.dryness * 46);
+    const green = Math.round(196 + plaster.dryness * 28);
+    const blue = Math.round(194 + plaster.dryness * 10);
+    ctx.fillStyle = `rgba(${red}, ${green}, ${blue}, ${dustAlpha.toFixed(3)})`;
+    ctx.fillRect(196, 144, 590, 193);
+
+    if (plaster.dryness > 0.45) {
+      const crackAlpha = Math.min(0.65, (plaster.dryness - 0.45) * 1.15);
+      ctx.strokeStyle = `rgba(92, 74, 58, ${crackAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(260, 156);
+      ctx.lineTo(278, 182);
+      ctx.lineTo(272, 204);
+      ctx.moveTo(472, 162);
+      ctx.lineTo(488, 194);
+      ctx.lineTo(478, 224);
+      ctx.moveTo(682, 174);
+      ctx.lineTo(668, 208);
+      ctx.lineTo(676, 238);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -1639,6 +1671,12 @@ const noiseStatus = document.querySelector("#noise-status");
 const noiseMeter = document.querySelector("#noise-meter");
 const noiseFill = document.querySelector("#noise-fill");
 const sentryWarning = document.querySelector("#sentry-warning");
+const plasterTimer = document.querySelector("#plaster-timer");
+const plasterStatus = document.querySelector("#plaster-status");
+const plasterMeter = document.querySelector("#plaster-meter");
+const plasterFill = document.querySelector("#plaster-fill");
+const plasterNote = document.querySelector("#plaster-note");
+const resetPlasterButton = document.querySelector("#reset-plaster");
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
 const leftTemperatureFill = document.querySelector("#left-temperature-fill");
@@ -1690,6 +1728,12 @@ if (
   !(noiseMeter instanceof HTMLElement) ||
   !(noiseFill instanceof HTMLElement) ||
   !(sentryWarning instanceof HTMLElement) ||
+  !(plasterTimer instanceof HTMLElement) ||
+  !(plasterStatus instanceof HTMLElement) ||
+  !(plasterMeter instanceof HTMLElement) ||
+  !(plasterFill instanceof HTMLElement) ||
+  !(plasterNote instanceof HTMLElement) ||
+  !(resetPlasterButton instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2448,6 +2492,7 @@ function animateScene(timestamp) {
     lastFrameAt = timestamp;
     updatePlayer(deltaTime);
     updateStealth(deltaTime);
+    updatePlaster(deltaTime);
     updateTemperatures(deltaTime);
     updateApparatus(deltaTime);
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
@@ -2599,4 +2644,77 @@ motionPreference.addEventListener("change", startSceneAnimation);
 
 applyLevel(selectedLevelId);
 updateSystemStatus();
+function formatPlasterTime(seconds) {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const minutes = Math.floor(clamped / 60);
+  const remainder = clamped % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updatePlaster(deltaTime) {
+  if (deltaTime > 0 && !plaster.expired) {
+    plaster.remaining = Math.max(0, plaster.remaining - deltaTime);
+    plaster.dryness = 1 - plaster.remaining / PLASTER_DRY_TIME;
+    if (plaster.remaining <= 0) {
+      plaster.expired = true;
+      player.target = null;
+      player.walking = false;
+      player.quietWalking = false;
+      cancelPendingInteraction();
+    }
+  }
+
+  const percentRemaining = Math.max(0, Math.min(100, (plaster.remaining / PLASTER_DRY_TIME) * 100));
+  const formattedTime = formatPlasterTime(plaster.remaining);
+  let state;
+  let label;
+  let note;
+
+  if (plaster.expired) {
+    state = "set";
+    label = "SET · 00:00";
+    note = "Time ran out — the lime plaster has set. Reset plaster to try again.";
+  } else if (percentRemaining <= 20) {
+    state = "critical";
+    label = `DRYING FAST · ${formattedTime}`;
+    note = "Hurry! Cracks are forming in the lime plaster — finish your tasks now.";
+  } else if (percentRemaining <= 45) {
+    state = "firming";
+    label = `FIRMING · ${formattedTime}`;
+    note = "The scaffold plaster is firming up. Complete your elixir tasks soon.";
+  } else if (percentRemaining <= 75) {
+    state = "settling";
+    label = `SETTLING · ${formattedTime}`;
+    note = "The lime plaster is beginning to dry along the scaffold.";
+  } else {
+    state = "wet";
+    label = `WET · ${formattedTime}`;
+    note = "The lime plaster is fresh. Complete your elixir tasks before it sets.";
+  }
+
+  if (plasterTimer.dataset.plasterState !== state) {
+    plasterTimer.dataset.plasterState = state;
+  }
+  if (plasterStatus.textContent !== label) {
+    plasterStatus.textContent = label;
+  }
+  if (plasterNote.textContent !== note) {
+    plasterNote.textContent = note;
+  }
+  plasterMeter.setAttribute("aria-valuenow", String(Math.round(percentRemaining)));
+  plasterMeter.setAttribute("aria-valuetext", `${Math.round(percentRemaining)} percent safe time remaining`);
+  plasterFill.style.width = `${percentRemaining}%`;
+  resetPlasterButton.hidden = !plaster.expired;
+}
+
+function resetPlaster() {
+  plaster.remaining = PLASTER_DRY_TIME;
+  plaster.dryness = 0;
+  plaster.expired = false;
+  updatePlaster(0);
+}
+
+resetPlasterButton.addEventListener("click", resetPlaster);
+
 updateStealth(0);
+updatePlaster(0);

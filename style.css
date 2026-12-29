@@ -1096,6 +1096,119 @@ h1 em {
   background: #b63c32;
 }
 
+.plaster-timer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(114, 134, 136, 0.34);
+  background: rgba(226, 232, 228, 0.56);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.plaster-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.plaster-summary span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #546264;
+}
+
+.plaster-summary strong {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #345f64;
+}
+
+.plaster-meter {
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(86, 102, 104, 0.35);
+  background: rgba(56, 62, 64, 0.14);
+}
+
+.plaster-meter span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #4e8c92;
+  transition: width 160ms linear, background-color 220ms ease;
+}
+
+.plaster-timer p {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #4d5554;
+}
+
+.plaster-reset {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid #964234;
+  background: #b64e3d;
+  color: #fbf3e4;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.plaster-reset:hover,
+.plaster-reset:focus-visible {
+  background: #9c3d2e;
+}
+
+.plaster-timer[data-plaster-state="settling"] {
+  border-color: rgba(164, 134, 72, 0.45);
+  background: rgba(235, 226, 204, 0.62);
+}
+
+.plaster-timer[data-plaster-state="settling"] .plaster-summary strong {
+  color: #7d6124;
+}
+
+.plaster-timer[data-plaster-state="settling"] .plaster-meter span {
+  background: #b49345;
+}
+
+.plaster-timer[data-plaster-state="firming"] {
+  border-color: rgba(186, 114, 52, 0.56);
+  background: rgba(242, 224, 198, 0.72);
+}
+
+.plaster-timer[data-plaster-state="firming"] .plaster-summary strong,
+.plaster-timer[data-plaster-state="firming"] p {
+  color: #8f4e1c;
+}
+
+.plaster-timer[data-plaster-state="firming"] .plaster-meter span {
+  background: #c8742e;
+}
+
+.plaster-timer[data-plaster-state="critical"],
+.plaster-timer[data-plaster-state="set"] {
+  border-color: rgba(176, 62, 48, 0.68);
+  background: rgba(246, 218, 210, 0.8);
+}
+
+.plaster-timer[data-plaster-state="critical"] .plaster-summary strong,
+.plaster-timer[data-plaster-state="critical"] p,
+.plaster-timer[data-plaster-state="set"] .plaster-summary strong,
+.plaster-timer[data-plaster-state="set"] p {
+  color: #9e3528;
+}
+
+.plaster-timer[data-plaster-state="critical"] .plaster-meter span,
+.plaster-timer[data-plaster-state="set"] .plaster-meter span {
+  background: #b63c32;
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;

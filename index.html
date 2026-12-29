@@ -228,6 +228,24 @@
                 ><span id="noise-fill"></span></div>
                 <p id="sentry-warning" aria-live="polite" aria-atomic="true">Two sentries patrol the central walkway. Hold SHIFT to move quietly.</p>
               </div>
+              <div class="plaster-timer" id="plaster-timer" data-plaster-state="wet" aria-label="Drying lime plaster timer">
+                <div class="plaster-summary">
+                  <span>LIME PLASTER</span>
+                  <strong id="plaster-status" aria-live="polite">WET · 03:00</strong>
+                </div>
+                <div
+                  class="plaster-meter"
+                  id="plaster-meter"
+                  role="meter"
+                  aria-label="Remaining safe plaster working time"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="100"
+                  aria-valuetext="100 percent safe time remaining"
+                ><span id="plaster-fill"></span></div>
+                <p id="plaster-note" aria-live="polite" aria-atomic="true">The lime plaster is fresh. Complete your elixir tasks before it sets.</p>
+                <button class="plaster-reset" id="reset-plaster" type="button" hidden>RESET PLASTER</button>
+              </div>
             </section>
 
             <section class="side-card objective-card" aria-labelledby="objective-title">
