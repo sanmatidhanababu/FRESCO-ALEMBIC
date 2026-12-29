@@ -35,6 +35,8 @@ const HIGH_TEMPERATURE = 75;
 const DANGER_TEMPERATURE = 90;
 const SAFETY_CUTOFF_TEMPERATURE = 96;
 const MAX_TEMPERATURE = 100;
+const PURE_ELIXIR_REWARD = 100;
+const STORAGE_FLASK_VIAL_AMOUNT = 0.14;
 const apparatus = {
   powered: false,
   leftHeat: false,
@@ -52,6 +54,7 @@ const apparatus = {
   batchPure: true,
   pureCollected: 0,
   impureCollected: 0,
+  score: 0,
   feedbackTime: 0,
   lastBatchPure: false
 };
@@ -625,12 +628,14 @@ function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor, 
   ctx.lineWidth = 1;
   ctx.stroke();
   const fillHeight = bottleHeight * Math.max(0, Math.min(0.82, liquidAmount));
+  ctx.save();
+  ctx.clip();
   if (fillHeight > 0) {
     ctx.fillStyle = liquidColor;
     ctx.globalAlpha = 0.65;
     ctx.fillRect(x + 2, baseY - fillHeight, bottleWidth - 4, fillHeight);
-    ctx.globalAlpha = 1;
   }
+  ctx.restore();
   ctx.fillStyle = "#d4b775";
   ctx.fillRect(x + bottleWidth / 2 - neck / 2 - 2, top - 2, neck + 4, 3);
 }
@@ -980,7 +985,7 @@ function drawCondensationEffects(ctx, time) {
   ctx.fillStyle = apparatus.lastBatchPure ? "#d4f8df" : "#ffd3aa";
   ctx.font = "bold 9px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(apparatus.lastBatchPure ? "PURE ELIXIR" : "IMPURE BATCH", 615, 307);
+  ctx.fillText(apparatus.lastBatchPure ? `+${PURE_ELIXIR_REWARD} PURE ELIXIR` : "IMPURE BATCH", 615, 307);
   ctx.restore();
 }
 
@@ -1154,9 +1159,12 @@ function drawAlembic(ctx, x, baseY, time) {
   drawRoundFlask(ctx, x, baseY, 1.08, "#d99643", time);
   drawCopperHelmet(ctx, x, baseY - 119);
   drawCondenser(ctx, x + 22, baseY - 129, time);
-  const outputColor = apparatus.collectionProgress > 0
-    ? apparatus.batchPure ? "#72bd91" : "#bd6b4e"
-    : "#d39547";
+  const pendingPureElixir = apparatus.batchPure ? apparatus.collectionProgress / 100 : 0;
+  const storedElixir = Math.min(
+    0.82,
+    (apparatus.pureCollected + pendingPureElixir) * STORAGE_FLASK_VIAL_AMOUNT
+  );
+  const outputColor = storedElixir > 0 ? "#65bd8b" : "#d39547";
   drawSmallBottle(
     ctx,
     x + 122,
@@ -1164,7 +1172,7 @@ function drawAlembic(ctx, x, baseY, time) {
     30,
     51,
     outputColor,
-    (apparatus.collectionProgress / 100) * 0.72
+    storedElixir
   );
   drawBurner(ctx, x, baseY - 2, time, apparatus.leftHeat || apparatus.rightHeat);
 }
@@ -1502,6 +1510,7 @@ const systemStatus = document.querySelector("#system-status");
 const systemDetail = document.querySelector("#system-detail");
 const systemFeedback = document.querySelector("#system-feedback");
 const pureCount = document.querySelector("#pure-count");
+const alchemyScore = document.querySelector("#alchemy-score");
 const impureCount = document.querySelector("#impure-count");
 const collectionProgressBar = document.querySelector("#collection-progress");
 const collectionFill = document.querySelector("#collection-fill");
@@ -1547,6 +1556,7 @@ if (
   !(systemDetail instanceof HTMLElement) ||
   !(systemFeedback instanceof HTMLElement) ||
   !(pureCount instanceof HTMLElement) ||
+  !(alchemyScore instanceof HTMLElement) ||
   !(impureCount instanceof HTMLElement) ||
   !(collectionProgressBar instanceof HTMLElement) ||
   !(collectionFill instanceof HTMLElement) ||
@@ -1609,10 +1619,12 @@ let lastCollectionReadout = "";
 function updateCollectionDisplay() {
   const progress = Math.floor(apparatus.collectionProgress);
   const pureLabel = `${apparatus.pureCollected} ${apparatus.pureCollected === 1 ? "VIAL" : "VIALS"}`;
-  const readout = `${pureLabel} · ${apparatus.impureCollected} · ${progress}% · ${apparatus.batchPure}`;
+  const scoreLabel = apparatus.score.toLocaleString("en-US");
+  const readout = `${pureLabel} · ${scoreLabel} · ${apparatus.impureCollected} · ${progress}% · ${apparatus.batchPure}`;
 
   if (readout !== lastCollectionReadout) {
     pureCount.textContent = pureLabel;
+    alchemyScore.textContent = scoreLabel;
     impureCount.textContent = String(apparatus.impureCollected);
     collectionFill.style.width = `${progress}%`;
     collectionProgressBar.setAttribute("aria-valuenow", String(progress));
@@ -1881,7 +1893,8 @@ function updateApparatus(deltaTime) {
     apparatus.feedbackTime = 3.2;
     if (apparatus.lastBatchPure) {
       apparatus.pureCollected += 1;
-      systemFeedback.textContent = "Pure elixir isolated. The cooled distillate is ready.";
+      apparatus.score += PURE_ELIXIR_REWARD;
+      systemFeedback.textContent = `Pure elixir stored. +${PURE_ELIXIR_REWARD} points for holding the safe temperature.`;
       systemFeedback.classList.add("is-success");
     } else {
       apparatus.impureCollected += 1;
