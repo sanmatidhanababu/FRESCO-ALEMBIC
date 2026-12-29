@@ -121,17 +121,22 @@
                   <span>LIVE SYSTEM STATUS</span>
                   <strong id="system-status" aria-live="polite">STANDBY</strong>
                 </div>
-                <p id="system-detail">Power the network to begin the distillation.</p>
+                <p id="system-detail">Use one heating chamber with condenser cooling for pure elixir.</p>
+                <p class="system-feedback" id="system-feedback" aria-live="polite" aria-atomic="true"></p>
               </div>
               <div class="collection-summary">
-                <span>COLLECTED ESSENCE</span>
-                <strong id="collection-count">0 VIALS</strong>
+                <span>PURE ELIXIR</span>
+                <strong id="pure-count">0 VIALS</strong>
+              </div>
+              <div class="collection-summary impure-summary">
+                <span>IMPURE BATCHES</span>
+                <strong id="impure-count">0</strong>
               </div>
               <div
                 class="collection-progress"
                 id="collection-progress"
                 role="progressbar"
-                aria-label="Collection flask fill"
+                aria-label="Condensate in collection flask"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="0"
@@ -148,6 +153,9 @@
                 </button>
                 <button class="apparatus-control" type="button" data-apparatus-control="valve" aria-pressed="true">
                   <span>PIPE VALVE</span><strong>OPEN</strong>
+                </button>
+                <button class="apparatus-control" type="button" data-apparatus-control="condenser" aria-pressed="false">
+                  <span>CONDENSER</span><strong>OFF</strong>
                 </button>
                 <button class="apparatus-control" type="button" data-apparatus-control="collector" aria-pressed="true">
                   <span>COLLECTION FLASK</span><strong>OPEN</strong>
@@ -215,7 +223,7 @@
         <ol class="instruction-list">
           <li><span>01</span><div><strong>Choose a chapter</strong><p>Use Select Level to pick the place where your journey begins.</p></div></li>
           <li><span>02</span><div><strong>Enter the atelier</strong><p>Start Game opens the selected scene. Return to the title whenever you wish.</p></div></li>
-          <li><span>03</span><div><strong>Guide the alembic network</strong><p>Move with WASD or the arrow keys, or click a spot to walk there. Press E to power the network, then click apparatus parts in the scene or use the workshop controls to heat either chamber, open or close the pipe valve, and seal the collection flask.</p></div></li>
+          <li><span>03</span><div><strong>Isolate a pure elixir</strong><p>Power the network, light exactly one heating chamber, engage the condenser, and keep the pipe valve and collection flask open. Using both chambers clouds the batch; a cold condenser is needed to collect liquid. Click the apparatus or use the workshop controls.</p></div></li>
         </ol>
         <div class="dialog-footer">
           <span class="dialog-note">TAKE YOUR TIME. WONDER IS THE POINT.</span>

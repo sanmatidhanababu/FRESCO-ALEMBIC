@@ -744,8 +744,33 @@ h1 em {
   line-height: 1.45;
 }
 
+.system-feedback:empty {
+  display: none;
+}
+
+.system-feedback:not(:empty) {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-left: 2px solid #b65b47;
+  background: rgba(182, 91, 71, 0.08);
+  color: #8f483a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.system-feedback.is-success {
+  border-color: #518b72;
+  background: rgba(81, 139, 114, 0.11);
+  color: #356950;
+}
+
 .collection-summary {
   margin: 11px 0 6px;
+}
+
+.collection-summary.impure-summary {
+  margin-top: 4px;
 }
 
 .collection-summary strong {
@@ -768,6 +793,14 @@ h1 em {
   border-radius: inherit;
   background: linear-gradient(90deg, #b9774c, #d5ad63, #6d9c83);
   transition: width 140ms linear;
+}
+
+.collection-progress.is-pure span {
+  background: linear-gradient(90deg, #6d9c83, #d5ad63, #6d9c83);
+}
+
+.collection-progress.is-impure span {
+  background: linear-gradient(90deg, #ad5748, #d3a260);
 }
 
 .apparatus-controls {
@@ -821,6 +854,10 @@ h1 em {
 }
 
 .apparatus-control:last-child {
+  grid-column: 1 / -1;
+}
+
+.apparatus-control[data-apparatus-control="condenser"] {
   grid-column: 1 / -1;
 }
 

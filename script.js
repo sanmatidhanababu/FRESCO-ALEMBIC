@@ -33,9 +33,14 @@ const apparatus = {
   leftHeat: false,
   rightHeat: false,
   valveOpen: true,
+  condenserOn: false,
   collectorOpen: true,
   collectionProgress: 0,
-  collected: 0
+  batchPure: true,
+  pureCollected: 0,
+  impureCollected: 0,
+  feedbackTime: 0,
+  lastBatchPure: false
 };
 
 function isNetworkFlowing() {
@@ -43,6 +48,14 @@ function isNetworkFlowing() {
     apparatus.valveOpen &&
     apparatus.collectorOpen &&
     (apparatus.leftHeat || apparatus.rightHeat);
+}
+
+function isCondensing() {
+  return isNetworkFlowing() && apparatus.condenserOn;
+}
+
+function isPureRecipe() {
+  return isCondensing() && apparatus.leftHeat !== apparatus.rightHeat;
 }
 
 const tableLegs = [
@@ -96,6 +109,7 @@ function drawWorkshop(time = 0) {
   drawHeatingChamber(ctx, 390, 391, apparatus.leftHeat, time);
   drawHeatingChamber(ctx, 540, 391, apparatus.rightHeat, time);
   drawNetworkHardware(ctx, time);
+  drawCondensationEffects(ctx, time);
   drawPlayer(ctx, player, time);
   drawAmbientMotes(ctx, time);
   drawVignette(ctx);
@@ -600,6 +614,8 @@ function drawFloor(ctx) {
 function drawNetworkLines(ctx, time) {
   const ready = apparatus.powered && apparatus.valveOpen && apparatus.collectorOpen;
   const flowing = isNetworkFlowing();
+  const flowRgb = isPureRecipe() ? [122, 244, 201] : isCondensing() ? [242, 177, 101] : [244, 195, 111];
+  const flowColor = `rgba(${flowRgb.join(", ")}, 0.96)`;
   const plaster = ctx.createLinearGradient(0, 348, 0, 383);
 
   ctx.save();
@@ -648,7 +664,7 @@ function drawNetworkLines(ctx, time) {
 
   if (ready) {
     traceNetworkPipes(ctx);
-    ctx.strokeStyle = flowing ? "rgba(122, 244, 201, 0.96)" : "rgba(248, 218, 151, 0.86)";
+    ctx.strokeStyle = flowing ? flowColor : "rgba(248, 218, 151, 0.86)";
     ctx.lineWidth = 2;
     ctx.setLineDash(flowing ? [4, 8] : []);
     ctx.lineDashOffset = -time * 24;
@@ -666,7 +682,9 @@ function drawNetworkLines(ctx, time) {
 
   networkNodes.forEach(([x, y], index) => {
     const pulse = flowing ? 0.72 + Math.sin(time * 5 - index) * 0.2 : 0.48;
-    ctx.fillStyle = flowing ? `rgba(122, 244, 201, ${pulse})` : "rgba(213, 171, 105, 0.78)";
+    ctx.fillStyle = flowing
+      ? `rgba(${flowRgb.join(", ")}, ${pulse})`
+      : "rgba(213, 171, 105, 0.78)";
     ctx.beginPath();
     ctx.arc(x, y, flowing ? 3.5 : 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -790,15 +808,102 @@ function drawNetworkHardware(ctx, time) {
     ctx.stroke();
   }
 
-  if (isNetworkFlowing()) {
+  if (isCondensing()) {
     const dropY = 335 + (Math.sin(time * 5) + 1) * 3;
-    ctx.fillStyle = "rgba(137, 244, 205, 0.9)";
-    ctx.shadowColor = "#80edc4";
+    ctx.fillStyle = isPureRecipe() ? "rgba(137, 244, 205, 0.9)" : "rgba(246, 183, 109, 0.92)";
+    ctx.shadowColor = isPureRecipe() ? "#80edc4" : "#eaa25c";
     ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.ellipse(615, dropY, 2, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
+}
+
+function drawCondensationEffects(ctx, time) {
+  if (isNetworkFlowing()) {
+    const pure = isPureRecipe();
+    const liquidColor = pure ? "rgba(151, 250, 211, 0.96)" : "rgba(255, 194, 112, 0.94)";
+    ctx.save();
+    ctx.shadowColor = pure ? "#8df0c8" : "#f0a15a";
+    ctx.shadowBlur = 8;
+
+    [[390, apparatus.leftHeat], [540, apparatus.rightHeat]].forEach(([sourceX, active], sourceIndex) => {
+      if (!active) {
+        return;
+      }
+
+      for (let index = 0; index < 2; index += 1) {
+        const progress = (time * 0.42 + index * 0.48 + sourceIndex * 0.22) % 1;
+        const x = sourceX < 478
+          ? sourceX + progress * 37
+          : sourceX - progress * 13;
+        ctx.fillStyle = liquidColor;
+        ctx.beginPath();
+        ctx.ellipse(x, 365, 2.2, 1.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    for (let index = 0; index < 3; index += 1) {
+      const progress = (time * 0.3 + index / 3) % 1;
+      if (apparatus.condenserOn) {
+        if (progress < 0.3) {
+          const segment = progress / 0.3;
+          const x = 500 + segment * 66;
+          const y = 254 - Math.sin(segment * Math.PI) * 13;
+          ctx.fillStyle = "rgba(255, 222, 158, 0.95)";
+          ctx.beginPath();
+          ctx.arc(x, y, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (progress < 0.76) {
+          const segment = (progress - 0.3) / 0.46;
+          ctx.fillStyle = liquidColor;
+          ctx.beginPath();
+          ctx.ellipse(568 + Math.sin(segment * Math.PI * 3) * 2, 268 + segment * 39, 2, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const segment = (progress - 0.76) / 0.24;
+          ctx.fillStyle = liquidColor;
+          ctx.beginPath();
+          ctx.ellipse(570 + segment * 42, 332, 2.2, 1.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        const rise = progress * 23;
+        ctx.globalAlpha = 0.75 - progress * 0.6;
+        ctx.fillStyle = "rgba(255, 220, 159, 0.9)";
+        ctx.beginPath();
+        ctx.arc(568 + Math.sin(time * 2 + index) * 3, 263 - rise, 2.5 - progress, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+  }
+
+  if (apparatus.feedbackTime <= 0) {
+    return;
+  }
+
+  const alpha = Math.min(1, apparatus.feedbackTime / 1.1);
+  const color = apparatus.lastBatchPure ? "125, 239, 190" : "239, 146, 94";
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const glow = ctx.createRadialGradient(615, 352, 3, 615, 352, 44);
+  glow.addColorStop(0, `rgba(${color}, 0.38)`);
+  glow.addColorStop(1, `rgba(${color}, 0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(565, 302, 100, 100);
+  ctx.strokeStyle = `rgba(${color}, 0.92)`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(615, 352, 23 + (1 - alpha) * 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = apparatus.lastBatchPure ? "#d4f8df" : "#ffd3aa";
+  ctx.font = "bold 9px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(apparatus.lastBatchPure ? "PURE ELIXIR" : "IMPURE BATCH", 615, 307);
   ctx.restore();
 }
 
@@ -972,13 +1077,16 @@ function drawAlembic(ctx, x, baseY, time) {
   drawRoundFlask(ctx, x, baseY, 1.08, "#d99643", time);
   drawCopperHelmet(ctx, x, baseY - 119);
   drawCondenser(ctx, x + 22, baseY - 129, time);
+  const outputColor = apparatus.collectionProgress > 0
+    ? apparatus.batchPure ? "#72bd91" : "#bd6b4e"
+    : "#d39547";
   drawSmallBottle(
     ctx,
     x + 122,
     baseY - 1,
     30,
     51,
-    "#d39547",
+    outputColor,
     (apparatus.collectionProgress / 100) * 0.72
   );
   drawBurner(ctx, x, baseY - 2, time, apparatus.leftHeat || apparatus.rightHeat);
@@ -1110,11 +1218,12 @@ function drawCopperHelmet(ctx, x, y) {
 }
 
 function drawCondenser(ctx, x, y, time) {
+  const chilled = apparatus.condenserOn;
   const pipe = ctx.createLinearGradient(x, y, x + 105, y);
-  pipe.addColorStop(0, "#84543c");
-  pipe.addColorStop(0.46, "#e0ba72");
-  pipe.addColorStop(0.7, "#a16a45");
-  pipe.addColorStop(1, "#eccd88");
+  pipe.addColorStop(0, chilled ? "#527b78" : "#84543c");
+  pipe.addColorStop(0.46, chilled ? "#a8ddd0" : "#e0ba72");
+  pipe.addColorStop(0.7, chilled ? "#6da6a0" : "#a16a45");
+  pipe.addColorStop(1, chilled ? "#c5f0d9" : "#eccd88");
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.strokeStyle = "rgba(40, 31, 31, 0.72)";
@@ -1140,7 +1249,9 @@ function drawCondenser(ctx, x, y, time) {
   ctx.bezierCurveTo(x + 30, y - 19, x + 53, y - 15, x + 66, y + 2);
   ctx.stroke();
 
-  ctx.strokeStyle = "#bd8853";
+  ctx.strokeStyle = chilled ? "#8ad9d0" : "#bd8853";
+  ctx.shadowColor = chilled ? "#8be7da" : "transparent";
+  ctx.shadowBlur = chilled ? 10 : 0;
   ctx.lineWidth = 3;
   for (let i = 0; i < 5; i += 1) {
     const coilY = y + 14 + i * 9;
@@ -1148,8 +1259,9 @@ function drawCondenser(ctx, x, y, time) {
     ctx.ellipse(x + 68, coilY, 9 + Math.sin(time * 2 + i) * 0.4, 4, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.shadowBlur = 0;
 
-  ctx.fillStyle = "#e3c27b";
+  ctx.fillStyle = chilled ? "#a6e4d8" : "#e3c27b";
   ctx.fillRect(x + 59, y + 62, 18, 4);
 }
 
@@ -1311,7 +1423,9 @@ const confirmLevelButton = document.querySelector("#confirm-level");
 const networkStatus = document.querySelector("#network-status");
 const systemStatus = document.querySelector("#system-status");
 const systemDetail = document.querySelector("#system-detail");
-const collectionCount = document.querySelector("#collection-count");
+const systemFeedback = document.querySelector("#system-feedback");
+const pureCount = document.querySelector("#pure-count");
+const impureCount = document.querySelector("#impure-count");
 const collectionProgressBar = document.querySelector("#collection-progress");
 const collectionFill = document.querySelector("#collection-fill");
 const apparatusControlButtons = [...document.querySelectorAll("[data-apparatus-control]")];
@@ -1340,10 +1454,12 @@ if (
   !(networkStatus instanceof HTMLElement) ||
   !(systemStatus instanceof HTMLElement) ||
   !(systemDetail instanceof HTMLElement) ||
-  !(collectionCount instanceof HTMLElement) ||
+  !(systemFeedback instanceof HTMLElement) ||
+  !(pureCount instanceof HTMLElement) ||
+  !(impureCount instanceof HTMLElement) ||
   !(collectionProgressBar instanceof HTMLElement) ||
   !(collectionFill instanceof HTMLElement) ||
-  apparatusControlButtons.length !== 5 ||
+  apparatusControlButtons.length !== 6 ||
   levelButtons.length === 0
 ) {
   throw new Error("The game menu could not be initialized.");
@@ -1387,14 +1503,17 @@ let lastCollectionReadout = "";
 
 function updateCollectionDisplay() {
   const progress = Math.floor(apparatus.collectionProgress);
-  const countLabel = `${apparatus.collected} ${apparatus.collected === 1 ? "VIAL" : "VIALS"}`;
-  const readout = `${countLabel} · ${progress}%`;
+  const pureLabel = `${apparatus.pureCollected} ${apparatus.pureCollected === 1 ? "VIAL" : "VIALS"}`;
+  const readout = `${pureLabel} · ${apparatus.impureCollected} · ${progress}% · ${apparatus.batchPure}`;
 
   if (readout !== lastCollectionReadout) {
-    collectionCount.textContent = countLabel;
+    pureCount.textContent = pureLabel;
+    impureCount.textContent = String(apparatus.impureCollected);
     collectionFill.style.width = `${progress}%`;
     collectionProgressBar.setAttribute("aria-valuenow", String(progress));
-    collectionProgressBar.setAttribute("aria-valuetext", `${progress}% full; ${countLabel.toLowerCase()} collected`);
+    collectionProgressBar.setAttribute("aria-valuetext", `${progress}% full; ${pureLabel.toLowerCase()} collected`);
+    collectionProgressBar.classList.toggle("is-pure", progress > 0 && apparatus.batchPure);
+    collectionProgressBar.classList.toggle("is-impure", progress > 0 && !apparatus.batchPure);
     lastCollectionReadout = readout;
   }
 }
@@ -1418,10 +1537,18 @@ function updateSystemStatus() {
   } else if (!heatOn) {
     status = "PRIMED";
     detail = "The pipes are ready. Light either heating chamber to begin.";
+  } else if (apparatus.collectionProgress > 0 && !apparatus.batchPure) {
+    status = "IMPURE BATCH";
+    detail = "This batch has been contaminated. Finish collection before starting a pure run.";
+  } else if (!apparatus.condenserOn) {
+    status = "VAPOR ESCAPING";
+    detail = "The vapor is venting. Engage condenser cooling to collect the distillate.";
+  } else if (apparatus.leftHeat && apparatus.rightHeat) {
+    status = "IMPURE DISTILLATE";
+    detail = "Both chambers are active. Use exactly one for a pure elixir.";
   } else {
-    status = "DISTILLING";
-    const activeHearths = Number(apparatus.leftHeat) + Number(apparatus.rightHeat);
-    detail = `${activeHearths} heating chamber${activeHearths === 1 ? "" : "s"} feeding the collection flask.`;
+    status = "PURE CONDENSATION";
+    detail = "One chamber is heating; cooled vapor is flowing into the collection flask.";
   }
 
   systemStatus.textContent = status;
@@ -1429,7 +1556,10 @@ function updateSystemStatus() {
   systemStatus.classList.toggle("is-flowing", isNetworkFlowing());
   systemStatus.classList.toggle(
     "is-warning",
-    (!apparatus.powered && heatOn) || (apparatus.powered && (!apparatus.valveOpen || !apparatus.collectorOpen))
+    (!apparatus.powered && heatOn) ||
+      (apparatus.powered && (!apparatus.valveOpen || !apparatus.collectorOpen)) ||
+      (apparatus.powered && heatOn && (!apparatus.condenserOn || (apparatus.leftHeat && apparatus.rightHeat))) ||
+      (apparatus.collectionProgress > 0 && !apparatus.batchPure)
   );
   networkStatus.textContent = status;
   networkStatus.classList.toggle("is-active", isNetworkFlowing());
@@ -1450,6 +1580,9 @@ function updateSystemStatus() {
         break;
       case "valve":
         enabled = apparatus.valveOpen;
+        break;
+      case "condenser":
+        enabled = apparatus.condenserOn;
         break;
       case "collector":
         enabled = apparatus.collectorOpen;
@@ -1474,14 +1607,36 @@ function updateSystemStatus() {
 }
 
 function updateApparatus(deltaTime) {
-  if (!isNetworkFlowing()) {
+  apparatus.feedbackTime = Math.max(0, apparatus.feedbackTime - deltaTime);
+
+  if (apparatus.collectionProgress > 0 && !isPureRecipe()) {
+    apparatus.batchPure = false;
+  }
+
+  if (!isCondensing()) {
+    updateCollectionDisplay();
     return;
+  }
+
+  if (!isPureRecipe()) {
+    apparatus.batchPure = false;
   }
 
   apparatus.collectionProgress += deltaTime * 12;
   if (apparatus.collectionProgress >= 100) {
     apparatus.collectionProgress -= 100;
-    apparatus.collected += 1;
+    apparatus.lastBatchPure = apparatus.batchPure && isPureRecipe();
+    apparatus.feedbackTime = 3.2;
+    if (apparatus.lastBatchPure) {
+      apparatus.pureCollected += 1;
+      systemFeedback.textContent = "Pure elixir isolated. The cooled distillate is ready.";
+      systemFeedback.classList.add("is-success");
+    } else {
+      apparatus.impureCollected += 1;
+      systemFeedback.textContent = "Impure batch collected. Reset the blend and use one heating chamber.";
+      systemFeedback.classList.remove("is-success");
+    }
+    apparatus.batchPure = true;
     updateSystemStatus();
     return;
   }
@@ -1507,6 +1662,9 @@ function toggleApparatusComponent(component) {
     case "valve":
       apparatus.valveOpen = !apparatus.valveOpen;
       break;
+    case "condenser":
+      apparatus.condenserOn = !apparatus.condenserOn;
+      break;
     case "collector":
       apparatus.collectorOpen = !apparatus.collectorOpen;
       break;
@@ -1514,6 +1672,9 @@ function toggleApparatusComponent(component) {
       throw new Error(`Unknown alembic component control: ${component}`);
   }
 
+  if (apparatus.collectionProgress > 0 && !isPureRecipe()) {
+    apparatus.batchPure = false;
+  }
   updateSystemStatus();
 }
 
@@ -1646,6 +1807,9 @@ function updatePlayer(deltaTime) {
 }
 
 function getApparatusComponentAt(x, y) {
+  if (x >= 538 && x <= 582 && y >= 236 && y <= 327) {
+    return "condenser";
+  }
   if (x >= 557 && x <= 584 && y >= 347 && y <= 382) {
     return "valve";
   }
