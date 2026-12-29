@@ -31,7 +31,12 @@ const stealth = {
 };
 const PLASTER_DRY_TIME = 180;
 const LEVEL2_PLASTER_DRY_TIME = 120;
-const LEVEL3_PLASTER_DRY_TIME = 90;
+const LEVEL3_PLASTER_DRY_TIME = 75;
+const LEVEL3_CHAMBER_RANGES = [
+  [64, 72],
+  [68, 76],
+  [72, 80]
+];
 let activePlasterDryTime = PLASTER_DRY_TIME;
 const plaster = {
   remaining: PLASTER_DRY_TIME,
@@ -2548,11 +2553,11 @@ function applyLevel(levelId) {
   if (selectedLevelId === "garden") {
     activePlasterDryTime = LEVEL3_PLASTER_DRY_TIME;
     sentries[0].minX = 140;
-    sentries[0].maxX = 500;
-    sentries[0].speed = 68;
-    sentries[1].minX = 460;
+    sentries[0].maxX = 520;
+    sentries[0].speed = 74;
+    sentries[1].minX = 440;
     sentries[1].maxX = 820;
-    sentries[1].speed = 64;
+    sentries[1].speed = 70;
     level3State.baselineCollected = apparatus.pureCollected;
     resetPlaster();
   } else if (selectedLevelId === "observatory") {
@@ -2977,7 +2982,8 @@ function updateLevel3Guide() {
   const collected = Math.min(3, Math.max(0, apparatus.pureCollected - level3State.baselineCollected));
   const singleHeater = apparatus.leftHeat !== apparatus.rightHeat;
   const activeTemp = apparatus.leftHeat ? apparatus.leftTemperature : apparatus.rightTemperature;
-  const strictTempWarn = apparatus.powered && singleHeater && (activeTemp < 66 || activeTemp > 76);
+  const [targetMin, targetMax] = LEVEL3_CHAMBER_RANGES[Math.min(2, collected)];
+  const strictTempWarn = apparatus.powered && singleHeater && (activeTemp < targetMin || activeTemp > targetMax);
   const activePercent = Math.round(Math.min(100, apparatus.collectionProgress * 100));
 
   level3Chambers.forEach((chamber, index) => {
@@ -3005,11 +3011,11 @@ function updateLevel3Guide() {
   } else if (apparatus.leftHeat && apparatus.rightHeat) {
     level3Hint.textContent = "Warning: Keep only one heater active to preserve chamber purity!";
   } else if (strictTempWarn) {
-    level3Hint.textContent = "Master temp check! Hold the strict 66–76°C sweet spot.";
+    level3Hint.textContent = `Chamber ${collected + 1} temp challenge! Hold ${targetMin}–${targetMax}°C.`;
   } else if (collected > 0) {
-    level3Hint.textContent = `${3 - collected} chamber${3 - collected === 1 ? "" : "s"} remaining — stay quiet past sentries!`;
+    level3Hint.textContent = `Chamber ${collected + 1}: target ${targetMin}–${targetMax}°C — stay quiet past sentries!`;
   } else {
-    level3Hint.textContent = "Final challenge: 01:30 plaster, 66–76°C sweet spot, and rapid overlapping sentries!";
+    level3Hint.textContent = "Final challenge: 01:15 plaster, Chamber I target 64–72°C, and rapid cross-chamber sentries!";
   }
 
   level3Completion.hidden = collected < 3;
