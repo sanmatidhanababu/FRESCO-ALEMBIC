@@ -10,10 +10,19 @@
     <script src="script.js" defer></script>
   </head>
   <body>
-    <div class="page-ornament" aria-hidden="true"></div>
+    <div class="renaissance-backdrop" aria-hidden="true">
+      <div class="dome-light"></div>
+      <div class="dome-arch"></div>
+      <div class="dome-pattern"></div>
+      <div class="ambient-particles">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
     <main class="app" id="game">
       <header class="topbar">
-        <a class="wordmark" href="#game" aria-label="FRESCO ALEMBIC home">
+        <a class="wordmark" href="#title-screen" id="home-link" aria-label="FRESCO ALEMBIC home">
           <span class="wordmark-icon" aria-hidden="true">
             <svg viewBox="0 0 40 40" focusable="false">
               <circle cx="20" cy="20" r="16"></circle>
@@ -25,20 +34,52 @@
         <div class="topbar-meta">
           <span class="edition-label">AN ATELIER ADVENTURE</span>
           <span class="edition-divider" aria-hidden="true"></span>
-          <span class="project-label"><span class="status-dot" aria-hidden="true"></span> CHAPTER I</span>
+          <span class="project-label"><span class="status-dot" aria-hidden="true"></span> <span id="app-status">CHAPTER I</span></span>
         </div>
       </header>
 
-      <section class="game-section" aria-labelledby="game-title">
+      <section class="title-screen" id="title-screen" aria-labelledby="title-game-name">
+        <div class="title-card">
+          <div class="title-medallion" aria-hidden="true">
+            <svg viewBox="0 0 96 96" focusable="false">
+              <circle cx="48" cy="48" r="43"></circle>
+              <circle cx="48" cy="48" r="36"></circle>
+              <path d="M48 16v64M16 48h64M25 25l46 46M71 25 25 71"></path>
+              <path d="M48 31c5 8 9 13 17 17-8 5-13 9-17 17-5-8-9-13-17-17 8-5 13-9 17-17Z"></path>
+            </svg>
+          </div>
+          <p class="hero-kicker"><span aria-hidden="true">✦</span> AN ATELIER ADVENTURE <span aria-hidden="true">✦</span></p>
+          <h1 class="hero-title" id="title-game-name">FRESCO <span>ALEMBIC</span></h1>
+          <p class="hero-subtitle">THE ART OF ALCHEMY</p>
+          <div class="hero-divider" aria-hidden="true"><span>✳</span></div>
+          <p class="hero-description">Step into a painted world of hidden formulas, forgotten rooms, and the wonders of discovery.</p>
+          <p class="journey-label">YOUR JOURNEY BEGINS IN</p>
+          <p class="selected-level-name" id="selected-level-name">The Old Workshop</p>
+          <div class="menu-actions">
+            <button class="menu-button primary-button" id="start-game" type="button">
+              <span class="button-symbol" aria-hidden="true">✦</span> START GAME
+            </button>
+            <button class="menu-button secondary-button" type="button" data-open-dialog="level-dialog">
+              <span class="button-symbol" aria-hidden="true">⌖</span> SELECT LEVEL
+            </button>
+            <button class="menu-button text-button" type="button" data-open-dialog="instructions-dialog">
+              <span class="button-symbol" aria-hidden="true">✧</span> INSTRUCTIONS
+            </button>
+          </div>
+          <p class="title-footnote"><span></span> FLORENTIA, 1478 <span></span></p>
+        </div>
+      </section>
+
+      <section class="game-section" id="game-screen" aria-labelledby="game-title" hidden>
         <div class="game-heading">
           <div class="heading-copy">
             <p class="eyebrow"><span aria-hidden="true">✳</span> A WORLD IN THE MAKING</p>
-            <h1 id="game-title">The <em>Alchemist's</em> Atelier</h1>
+            <h1 id="game-title" tabindex="-1">The <em>Alchemist's</em> Atelier</h1>
             <p class="intro-copy">Where old-world wonder meets the art of discovery.</p>
           </div>
-          <div class="chapter-seal" aria-label="Chapter one">
+          <div class="chapter-seal" aria-label="Selected chapter">
             <span class="seal-caption">ACT</span>
-            <span class="seal-number">I</span>
+            <span class="seal-number" id="chapter-number">I</span>
             <span class="seal-caption">OF V</span>
           </div>
         </div>
@@ -46,8 +87,8 @@
         <div class="game-layout">
           <section class="game-frame" aria-label="Game view">
             <div class="frame-topline">
-              <span><span class="frame-symbol" aria-hidden="true">✳</span> FIELD STUDY <b>01</b></span>
-              <span class="scene-location"><span aria-hidden="true">⌖</span> THE OLD WORKSHOP</span>
+              <span><span class="frame-symbol" aria-hidden="true">✳</span> FIELD STUDY <b id="field-study-number">01</b></span>
+              <span class="scene-location"><span aria-hidden="true">⌖</span> <span id="scene-location-name">THE OLD WORKSHOP</span></span>
               <span class="frame-coordinates">FLORENTIA <b>◆</b> 1478</span>
             </div>
             <div class="game-stage">
@@ -56,7 +97,7 @@
                 width="960"
                 height="540"
                 role="img"
-                aria-label="A quiet alchemist's workshop at dusk, with a glowing flask on a wooden table."
+                aria-label="An illustrated preview of an alchemist's Renaissance world, with a glowing flask on a wooden table."
               >
                 Your browser does not support the HTML5 canvas.
               </canvas>
@@ -68,9 +109,8 @@
               </div>
             </div>
             <div class="game-controls">
-              <span class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>MOVE</span></span>
-              <span class="control-hint"><kbd>E</kbd> <span>INTERACT</span></span>
-              <span class="control-hint"><kbd>J</kbd> <span>JOURNAL</span></span>
+              <span>THE ATELIER IS READY TO EXPLORE</span>
+              <span>INTERACTION SYSTEM IN DEVELOPMENT</span>
             </div>
           </section>
 
@@ -81,7 +121,7 @@
                 <p class="card-kicker">YOUR PURPOSE</p>
               </div>
               <h2 id="objective-title">A first spark</h2>
-              <p class="card-copy">Explore the atelier. A forgotten formula waits to be found.</p>
+              <p class="card-copy" id="objective-copy">Explore the atelier. A forgotten formula waits to be found.</p>
               <div class="progress-meta"><span>DISCOVERIES</span><span>0 <i>/</i> 3</span></div>
               <div class="progress-track" role="progressbar" aria-label="Discoveries" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
                 <span></span>
@@ -112,9 +152,69 @@
 
         <footer class="game-footer">
           <p><span class="footer-mark" aria-hidden="true">✳</span> A little room for big ideas.</p>
-          <p class="engine-label">AN ORIGINAL CANVAS EXPERIENCE <span>·</span> BUILD 0001</p>
+          <div class="game-actions">
+            <button class="utility-button" type="button" data-open-dialog="level-dialog">CHANGE LEVEL</button>
+            <button class="utility-button" type="button" data-open-dialog="instructions-dialog">INSTRUCTIONS</button>
+            <button class="utility-button return-button" id="return-to-title" type="button">RETURN TO TITLE</button>
+          </div>
         </footer>
       </section>
     </main>
+
+    <dialog class="game-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
+      <div class="dialog-content">
+        <div class="dialog-heading">
+          <div>
+            <p class="dialog-kicker">A FIELD GUIDE</p>
+            <h2 id="instructions-title">How to begin</h2>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close instructions">&times;</button>
+        </div>
+        <p class="dialog-intro">A quiet atelier, a curious mind, and a world waiting to be uncovered.</p>
+        <ol class="instruction-list">
+          <li><span>01</span><div><strong>Choose a chapter</strong><p>Use Select Level to pick the place where your journey begins.</p></div></li>
+          <li><span>02</span><div><strong>Enter the atelier</strong><p>Start Game opens the selected scene. Return to the title whenever you wish.</p></div></li>
+          <li><span>03</span><div><strong>Explore what is here</strong><p>This prototype introduces the world and its interface; playable movement and object interaction are still in development.</p></div></li>
+        </ol>
+        <div class="dialog-footer">
+          <span class="dialog-note">TAKE YOUR TIME. WONDER IS THE POINT.</span>
+          <button class="dialog-action" type="button" data-close-dialog>UNDERSTOOD</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="game-dialog level-dialog" id="level-dialog" aria-labelledby="levels-title">
+      <div class="dialog-content">
+        <div class="dialog-heading">
+          <div>
+            <p class="dialog-kicker">CHOOSE YOUR DESTINATION</p>
+            <h2 id="levels-title">Select a level</h2>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Close level selection">&times;</button>
+        </div>
+        <p class="dialog-intro">Each chapter opens a different corner of the Renaissance atelier.</p>
+        <div class="level-options" role="group" aria-label="Available levels">
+          <button class="level-option" type="button" data-level="atelier" aria-pressed="true">
+            <span class="level-number">I</span>
+            <span class="level-details"><strong>The Old Workshop</strong><span>Follow the first glimmer of a forgotten formula.</span></span>
+            <span class="level-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="level-option" type="button" data-level="observatory" aria-pressed="false">
+            <span class="level-number">II</span>
+            <span class="level-details"><strong>The Celestial Dome</strong><span>Seek meaning among painted stars and instruments.</span></span>
+            <span class="level-check" aria-hidden="true">✓</span>
+          </button>
+          <button class="level-option" type="button" data-level="garden" aria-pressed="false">
+            <span class="level-number">III</span>
+            <span class="level-details"><strong>The Forgotten Garden</strong><span>Discover what has taken root beneath the arches.</span></span>
+            <span class="level-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+        <div class="dialog-footer">
+          <span class="dialog-note" id="level-announcement" aria-live="polite">SELECTED: THE OLD WORKSHOP</span>
+          <button class="dialog-action" id="confirm-level" type="button">CONFIRM LEVEL</button>
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>

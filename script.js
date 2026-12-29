@@ -213,3 +213,207 @@ function drawFlask(ctx) {
 }
 
 drawWorkshop();
+
+const titleScreen = document.querySelector("#title-screen");
+const gameScreen = document.querySelector("#game-screen");
+const startButton = document.querySelector("#start-game");
+const returnButton = document.querySelector("#return-to-title");
+const homeLink = document.querySelector("#home-link");
+const gameTitle = document.querySelector("#game-title");
+const selectedLevelName = document.querySelector("#selected-level-name");
+const appStatus = document.querySelector("#app-status");
+const chapterNumber = document.querySelector("#chapter-number");
+const fieldStudyNumber = document.querySelector("#field-study-number");
+const sceneLocationName = document.querySelector("#scene-location-name");
+const objectiveTitle = document.querySelector("#objective-title");
+const objectiveCopy = document.querySelector("#objective-copy");
+const levelDialog = document.querySelector("#level-dialog");
+const levelAnnouncement = document.querySelector("#level-announcement");
+const confirmLevelButton = document.querySelector("#confirm-level");
+const levelButtons = [...document.querySelectorAll("[data-level]")];
+
+if (
+  !(titleScreen instanceof HTMLElement) ||
+  !(gameScreen instanceof HTMLElement) ||
+  !(startButton instanceof HTMLButtonElement) ||
+  !(returnButton instanceof HTMLButtonElement) ||
+  !(homeLink instanceof HTMLAnchorElement) ||
+  !(gameTitle instanceof HTMLHeadingElement) ||
+  !(selectedLevelName instanceof HTMLElement) ||
+  !(appStatus instanceof HTMLElement) ||
+  !(chapterNumber instanceof HTMLElement) ||
+  !(fieldStudyNumber instanceof HTMLElement) ||
+  !(sceneLocationName instanceof HTMLElement) ||
+  !(objectiveTitle instanceof HTMLElement) ||
+  !(objectiveCopy instanceof HTMLElement) ||
+  !(levelDialog instanceof HTMLDialogElement) ||
+  !(levelAnnouncement instanceof HTMLElement) ||
+  !(confirmLevelButton instanceof HTMLButtonElement) ||
+  levelButtons.length === 0
+) {
+  throw new Error("The game menu could not be initialized.");
+}
+
+const levels = {
+  atelier: {
+    number: "I",
+    study: "01",
+    name: "The Old Workshop",
+    location: "THE OLD WORKSHOP",
+    title: "The Alchemist's Atelier",
+    objective: "A first spark",
+    description: "Explore the atelier. A forgotten formula waits to be found."
+  },
+  observatory: {
+    number: "II",
+    study: "02",
+    name: "The Celestial Dome",
+    location: "THE CELESTIAL DOME",
+    title: "The Celestial Dome",
+    objective: "Reading the heavens",
+    description: "Look to the painted stars and search for the astronomer's lost chart."
+  },
+  garden: {
+    number: "III",
+    study: "03",
+    name: "The Forgotten Garden",
+    location: "THE FORGOTTEN GARDEN",
+    title: "The Forgotten Garden",
+    objective: "Seeds of a secret",
+    description: "Follow the overgrown paths and find what has taken root beneath the arches."
+  }
+};
+
+let selectedLevelId = "atelier";
+let pendingLevelId = selectedLevelId;
+
+function applyLevel(levelId) {
+  const level = levels[levelId];
+
+  if (!level) {
+    throw new Error(`Unknown game level: ${levelId}`);
+  }
+
+  selectedLevelId = levelId;
+  selectedLevelName.textContent = level.name;
+  gameTitle.textContent = level.title;
+  appStatus.textContent = `CHAPTER ${level.number}`;
+  chapterNumber.textContent = level.number;
+  fieldStudyNumber.textContent = level.study;
+  sceneLocationName.textContent = level.location;
+  objectiveTitle.textContent = level.objective;
+  objectiveCopy.textContent = level.description;
+}
+
+function renderPendingLevel() {
+  const level = levels[pendingLevelId];
+  levelAnnouncement.textContent = `SELECTED: ${level.name.toUpperCase()}`;
+
+  levelButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.level === pendingLevelId));
+  });
+}
+
+function openDialog(dialogId) {
+  const dialog = document.getElementById(dialogId);
+
+  if (!(dialog instanceof HTMLDialogElement)) {
+    throw new Error(`The requested dialog could not be found: ${dialogId}`);
+  }
+
+  if (dialog.open) {
+    return;
+  }
+
+  if (dialog === levelDialog) {
+    pendingLevelId = selectedLevelId;
+    renderPendingLevel();
+  }
+
+  dialog.showModal();
+  dialog.querySelector("button")?.focus();
+}
+
+function showTitleScreen() {
+  gameScreen.hidden = true;
+  titleScreen.hidden = false;
+  appStatus.textContent = `CHAPTER ${levels[selectedLevelId].number}`;
+  startButton.focus();
+  window.scrollTo(0, 0);
+}
+
+startButton.addEventListener("click", () => {
+  titleScreen.hidden = true;
+  gameScreen.hidden = false;
+  appStatus.textContent = `CHAPTER ${levels[selectedLevelId].number}`;
+  gameTitle.focus();
+});
+
+returnButton.addEventListener("click", showTitleScreen);
+
+homeLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  showTitleScreen();
+});
+
+document.querySelectorAll("[data-open-dialog]").forEach((button) => {
+  button.addEventListener("click", () => openDialog(button.dataset.openDialog));
+});
+
+document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const dialog = button.closest("dialog");
+
+    if (!(dialog instanceof HTMLDialogElement)) {
+      throw new Error("The dialog close control is not inside a dialog.");
+    }
+
+    dialog.close();
+  });
+});
+
+document.querySelectorAll("dialog").forEach((dialog) => {
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") {
+    return;
+  }
+
+  const openDialog = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open);
+
+  if (openDialog) {
+    event.preventDefault();
+    openDialog.close();
+  }
+});
+
+levelButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const levelId = button.dataset.level;
+
+    if (!levelId || !levels[levelId]) {
+      throw new Error(`Unknown game level: ${levelId}`);
+    }
+
+    pendingLevelId = levelId;
+    renderPendingLevel();
+  });
+});
+
+confirmLevelButton.addEventListener("click", () => {
+  applyLevel(pendingLevelId);
+  levelDialog.close();
+});
+
+levelDialog.addEventListener("close", () => {
+  pendingLevelId = selectedLevelId;
+  renderPendingLevel();
+});
+
+applyLevel(selectedLevelId);
