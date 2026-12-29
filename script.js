@@ -2581,6 +2581,10 @@ function applyLevel(levelId) {
   }
 
   selectedLevelId = levelId;
+  hideOutcome();
+  isGamePaused = false;
+  hudPauseBtn.setAttribute("aria-pressed", "false");
+  hudPauseBtn.textContent = "PAUSE";
   selectedLevelName.textContent = level.name;
   gameTitle.textContent = level.title;
   appStatus.textContent = `CHAPTER ${level.number}`;
