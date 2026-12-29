@@ -22,16 +22,33 @@ const player = {
   pendingInteraction: false
 };
 const networkNodes = [
-  [304, 365],
+  [390, 365],
   [478, 365],
-  [603, 365],
-  [683, 365]
+  [540, 365],
+  [570, 365],
+  [615, 332]
 ];
+const apparatus = {
+  powered: false,
+  leftHeat: false,
+  rightHeat: false,
+  valveOpen: true,
+  collectorOpen: true,
+  collectionProgress: 0,
+  collected: 0
+};
+
+function isNetworkFlowing() {
+  return apparatus.powered &&
+    apparatus.valveOpen &&
+    apparatus.collectorOpen &&
+    (apparatus.leftHeat || apparatus.rightHeat);
+}
+
 const tableLegs = [
   { left: 82, right: 120, top: 444, bottom: 540 },
   { left: 840, right: 878, top: 444, bottom: 540 }
 ];
-let networkActive = false;
 const motes = [
   [95, 186, 1.4, 0.2],
   [159, 242, 2, 1.1],
@@ -76,6 +93,9 @@ function drawWorkshop(time = 0) {
   drawNetworkLines(ctx, time);
   drawAlembic(ctx, 478, 383, time);
   drawSideEquipment(ctx, time);
+  drawHeatingChamber(ctx, 390, 391, apparatus.leftHeat, time);
+  drawHeatingChamber(ctx, 540, 391, apparatus.rightHeat, time);
+  drawNetworkHardware(ctx, time);
   drawPlayer(ctx, player, time);
   drawAmbientMotes(ctx, time);
   drawVignette(ctx);
@@ -520,7 +540,7 @@ function drawCeramicJar(ctx, x, y, jarWidth, jarHeight, color) {
   ctx.fillRect(x + jarWidth * 0.28, y + 12, 2, jarHeight * 0.52);
 }
 
-function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor) {
+function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor, liquidAmount = 0.3) {
   const neck = bottleWidth * 0.28;
   const top = baseY - bottleHeight;
   const bodyTop = top + bottleHeight * 0.28;
@@ -543,10 +563,13 @@ function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor) 
   ctx.strokeStyle = "rgba(244, 232, 196, 0.8)";
   ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.fillStyle = liquidColor;
-  ctx.globalAlpha = 0.65;
-  ctx.fillRect(x + 2, baseY - bottleHeight * 0.32, bottleWidth - 4, bottleHeight * 0.3);
-  ctx.globalAlpha = 1;
+  const fillHeight = bottleHeight * Math.max(0, Math.min(0.82, liquidAmount));
+  if (fillHeight > 0) {
+    ctx.fillStyle = liquidColor;
+    ctx.globalAlpha = 0.65;
+    ctx.fillRect(x + 2, baseY - fillHeight, bottleWidth - 4, fillHeight);
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = "#d4b775";
   ctx.fillRect(x + bottleWidth / 2 - neck / 2 - 2, top - 2, neck + 4, 3);
 }
@@ -575,35 +598,207 @@ function drawFloor(ctx) {
 }
 
 function drawNetworkLines(ctx, time) {
-  const activeColor = networkActive ? "rgba(111, 226, 190, 0.9)" : "rgba(192, 151, 93, 0.56)";
-  const points = networkNodes;
+  const ready = apparatus.powered && apparatus.valveOpen && apparatus.collectorOpen;
+  const flowing = isNetworkFlowing();
+  const plaster = ctx.createLinearGradient(0, 348, 0, 383);
 
+  ctx.save();
+  plaster.addColorStop(0, "#d5c49b");
+  plaster.addColorStop(0.5, "#aa9673");
+  plaster.addColorStop(1, "#786c5b");
+  ctx.fillStyle = plaster;
+  ctx.beginPath();
+  ctx.roundRect(350, 348, 302, 35, 3);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(53, 43, 39, 0.86)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const mosaicColors = ["#a94f43", "#d9bd76", "#465d86", "#eee0bb", "#755268"];
+  for (let index = 0; index < 17; index += 1) {
+    const x = 359 + index * 17.4;
+    [352, 379].forEach((y, row) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = mosaicColors[(index + row) % mosaicColors.length];
+      ctx.fillRect(-3, -3, 6, 6);
+      ctx.strokeStyle = "rgba(255, 237, 194, 0.78)";
+      ctx.lineWidth = 0.65;
+      ctx.strokeRect(-3, -3, 6, 6);
+      ctx.restore();
+    });
+  }
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  traceNetworkPipes(ctx);
+  ctx.strokeStyle = "rgba(34, 31, 35, 0.88)";
+  ctx.lineWidth = 9;
+  ctx.stroke();
+
+  traceNetworkPipes(ctx);
+  const copper = ctx.createLinearGradient(0, 360, 0, 372);
+  copper.addColorStop(0, "#f0d08c");
+  copper.addColorStop(0.45, "#99653f");
+  copper.addColorStop(1, "#e1b96e");
+  ctx.strokeStyle = copper;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  if (ready) {
+    traceNetworkPipes(ctx);
+    ctx.strokeStyle = flowing ? "rgba(122, 244, 201, 0.96)" : "rgba(248, 218, 151, 0.86)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash(flowing ? [4, 8] : []);
+    ctx.lineDashOffset = -time * 24;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = "rgba(235, 205, 142, 0.82)";
+  ctx.lineWidth = 2;
+  [[378, 365], [402, 365], [527, 365], [552, 365], [570, 352], [590, 332]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 3, 7, Math.PI / 2, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  networkNodes.forEach(([x, y], index) => {
+    const pulse = flowing ? 0.72 + Math.sin(time * 5 - index) * 0.2 : 0.48;
+    ctx.fillStyle = flowing ? `rgba(122, 244, 201, ${pulse})` : "rgba(213, 171, 105, 0.78)";
+    ctx.beginPath();
+    ctx.arc(x, y, flowing ? 3.5 : 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function traceNetworkPipes(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(390, 389);
+  ctx.lineTo(390, 365);
+  ctx.lineTo(478, 365);
+  ctx.lineTo(540, 365);
+  ctx.lineTo(570, 365);
+  ctx.lineTo(570, 342);
+  ctx.quadraticCurveTo(570, 332, 580, 332);
+  ctx.lineTo(615, 332);
+  ctx.moveTo(540, 365);
+  ctx.lineTo(540, 389);
+}
+
+function drawHeatingChamber(ctx, x, baseY, heated, time) {
+  ctx.save();
+  ctx.fillStyle = "rgba(28, 25, 27, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(x, baseY + 2, 23, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const ceramic = ctx.createLinearGradient(x - 18, 0, x + 18, 0);
+  ceramic.addColorStop(0, "#584a48");
+  ceramic.addColorStop(0.45, "#ba8660");
+  ceramic.addColorStop(1, "#514044");
+  ctx.fillStyle = ceramic;
+  ctx.beginPath();
+  ctx.moveTo(x - 16, baseY - 20);
+  ctx.quadraticCurveTo(x - 21, baseY - 5, x - 15, baseY);
+  ctx.lineTo(x + 15, baseY);
+  ctx.quadraticCurveTo(x + 21, baseY - 5, x + 16, baseY - 20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#dfbf7d";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#393439";
+  ctx.beginPath();
+  ctx.ellipse(x, baseY - 20, 17, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = heated ? "#f3c46d" : "#947b58";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(42, 33, 33, 0.86)";
+  ctx.beginPath();
+  ctx.ellipse(x, baseY - 8, 8, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (heated) {
+    const flameHeight = 8 + Math.sin(time * 9 + x) * 2;
+    const flame = ctx.createLinearGradient(0, baseY - flameHeight, 0, baseY - 4);
+    flame.addColorStop(0, "rgba(255, 239, 169, 0.98)");
+    flame.addColorStop(1, "rgba(219, 87, 43, 0.12)");
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, baseY - 6);
+    ctx.quadraticCurveTo(x - 7, baseY - flameHeight, x, baseY - flameHeight - 2);
+    ctx.quadraticCurveTo(x + 7, baseY - flameHeight, x + 5, baseY - 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = heated ? "#c97a4c" : "#6f5650";
+  ctx.beginPath();
+  ctx.roundRect(x - 12, baseY - 4, 24, 5, 2);
+  ctx.fill();
+  for (let offset = -6; offset <= 6; offset += 6) {
+    ctx.save();
+    ctx.translate(x + offset, baseY - 1.5);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = offset === 0 ? "#ddbd74" : "#59718d";
+    ctx.fillRect(-2, -2, 4, 4);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawNetworkHardware(ctx, time) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = networkActive ? "rgba(107, 227, 189, 0.32)" : "rgba(43, 34, 33, 0.78)";
-  ctx.lineWidth = networkActive ? 7 : 5;
+  ctx.fillStyle = "#4a3933";
   ctx.beginPath();
-  ctx.moveTo(points[0][0], points[0][1]);
-  ctx.bezierCurveTo(360, 366, 412, 363, points[1][0], points[1][1]);
-  ctx.bezierCurveTo(535, 368, 563, 363, points[2][0], points[2][1]);
-  ctx.lineTo(points[3][0], points[3][1]);
+  ctx.arc(570, 365, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = apparatus.valveOpen ? "#d8b66f" : "#b65b47";
+  ctx.beginPath();
+  ctx.arc(570, 365, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#e5c67e";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  if (apparatus.valveOpen) {
+    ctx.moveTo(562, 358);
+    ctx.lineTo(578, 358);
+  } else {
+    ctx.moveTo(570, 357);
+    ctx.lineTo(570, 341);
+  }
   ctx.stroke();
+  ctx.fillStyle = "#e5c67e";
+  ctx.beginPath();
+  ctx.arc(apparatus.valveOpen ? 578 : 570, apparatus.valveOpen ? 358 : 341, 2, 0, Math.PI * 2);
+  ctx.fill();
 
-  ctx.strokeStyle = activeColor;
-  ctx.lineWidth = networkActive ? 2.5 : 1.5;
-  ctx.setLineDash(networkActive ? [4, 8] : []);
-  ctx.lineDashOffset = -time * 24;
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  points.forEach(([x, y], index) => {
-    const pulse = networkActive ? 0.72 + Math.sin(time * 5 - index) * 0.2 : 0.45;
-    ctx.fillStyle = networkActive ? `rgba(122, 244, 201, ${pulse})` : "rgba(213, 171, 105, 0.7)";
+  if (!apparatus.collectorOpen) {
+    ctx.fillStyle = "#8f5b42";
     ctx.beginPath();
-    ctx.arc(x, y, networkActive ? 3.5 : 2.5, 0, Math.PI * 2);
+    ctx.roundRect(608, 325, 14, 8, 2);
     ctx.fill();
-  });
+    ctx.strokeStyle = "#e3c27b";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  if (isNetworkFlowing()) {
+    const dropY = 335 + (Math.sin(time * 5) + 1) * 3;
+    ctx.fillStyle = "rgba(137, 244, 205, 0.9)";
+    ctx.shadowColor = "#80edc4";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.ellipse(615, dropY, 2, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -683,9 +878,10 @@ function drawPlayer(ctx, character, time) {
 
   const orbX = x + direction * 13;
   const orbY = y - 18;
-  ctx.fillStyle = networkActive ? "rgba(132, 255, 214, 0.9)" : "rgba(232, 197, 124, 0.88)";
-  ctx.shadowColor = networkActive ? "#79e9c6" : "#e8c57c";
-  ctx.shadowBlur = networkActive ? 12 : 6;
+  const flowing = isNetworkFlowing();
+  ctx.fillStyle = flowing ? "rgba(132, 255, 214, 0.9)" : "rgba(232, 197, 124, 0.88)";
+  ctx.shadowColor = flowing ? "#79e9c6" : "#e8c57c";
+  ctx.shadowBlur = flowing ? 12 : 6;
   ctx.beginPath();
   ctx.arc(orbX, orbY, 2.3, 0, Math.PI * 2);
   ctx.fill();
@@ -776,8 +972,16 @@ function drawAlembic(ctx, x, baseY, time) {
   drawRoundFlask(ctx, x, baseY, 1.08, "#d99643", time);
   drawCopperHelmet(ctx, x, baseY - 119);
   drawCondenser(ctx, x + 22, baseY - 129, time);
-  drawSmallBottle(ctx, x + 122, baseY - 1, 30, 51, "#d39547");
-  drawBurner(ctx, x, baseY - 2, time);
+  drawSmallBottle(
+    ctx,
+    x + 122,
+    baseY - 1,
+    30,
+    51,
+    "#d39547",
+    (apparatus.collectionProgress / 100) * 0.72
+  );
+  drawBurner(ctx, x, baseY - 2, time, apparatus.leftHeat || apparatus.rightHeat);
 }
 
 function drawAlembicStand(ctx, x, baseY) {
@@ -949,7 +1153,7 @@ function drawCondenser(ctx, x, y, time) {
   ctx.fillRect(x + 59, y + 62, 18, 4);
 }
 
-function drawBurner(ctx, x, y, time) {
+function drawBurner(ctx, x, y, time, heated) {
   ctx.fillStyle = "#55403a";
   ctx.beginPath();
   ctx.ellipse(x, y, 31, 7, 0, 0, Math.PI * 2);
@@ -959,17 +1163,19 @@ function drawBurner(ctx, x, y, time) {
   ctx.fillStyle = "#e3c077";
   ctx.fillRect(x - 25, y - 13, 50, 3);
 
-  const flameHeight = 12 + Math.sin(time * 8) * 2;
-  const flame = ctx.createLinearGradient(0, y - flameHeight, 0, y);
-  flame.addColorStop(0, "rgba(255, 236, 153, 0.88)");
-  flame.addColorStop(1, "rgba(227, 99, 46, 0.05)");
-  ctx.fillStyle = flame;
-  ctx.beginPath();
-  ctx.moveTo(x - 7, y - 11);
-  ctx.quadraticCurveTo(x - 13, y - flameHeight, x, y - flameHeight - 4);
-  ctx.quadraticCurveTo(x + 12, y - flameHeight, x + 7, y - 11);
-  ctx.closePath();
-  ctx.fill();
+  if (heated) {
+    const flameHeight = 12 + Math.sin(time * 8) * 2;
+    const flame = ctx.createLinearGradient(0, y - flameHeight, 0, y);
+    flame.addColorStop(0, "rgba(255, 236, 153, 0.88)");
+    flame.addColorStop(1, "rgba(227, 99, 46, 0.05)");
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y - 11);
+    ctx.quadraticCurveTo(x - 13, y - flameHeight, x, y - flameHeight - 4);
+    ctx.quadraticCurveTo(x + 12, y - flameHeight, x + 7, y - 11);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 function drawSideEquipment(ctx, time) {
@@ -1103,6 +1309,12 @@ const levelDialog = document.querySelector("#level-dialog");
 const levelAnnouncement = document.querySelector("#level-announcement");
 const confirmLevelButton = document.querySelector("#confirm-level");
 const networkStatus = document.querySelector("#network-status");
+const systemStatus = document.querySelector("#system-status");
+const systemDetail = document.querySelector("#system-detail");
+const collectionCount = document.querySelector("#collection-count");
+const collectionProgressBar = document.querySelector("#collection-progress");
+const collectionFill = document.querySelector("#collection-fill");
+const apparatusControlButtons = [...document.querySelectorAll("[data-apparatus-control]")];
 const levelButtons = [...document.querySelectorAll("[data-level]")];
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const movementKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
@@ -1126,6 +1338,12 @@ if (
   !(levelAnnouncement instanceof HTMLElement) ||
   !(confirmLevelButton instanceof HTMLButtonElement) ||
   !(networkStatus instanceof HTMLElement) ||
+  !(systemStatus instanceof HTMLElement) ||
+  !(systemDetail instanceof HTMLElement) ||
+  !(collectionCount instanceof HTMLElement) ||
+  !(collectionProgressBar instanceof HTMLElement) ||
+  !(collectionFill instanceof HTMLElement) ||
+  apparatusControlButtons.length !== 5 ||
   levelButtons.length === 0
 ) {
   throw new Error("The game menu could not be initialized.");
@@ -1165,10 +1383,138 @@ let selectedLevelId = "atelier";
 let pendingLevelId = selectedLevelId;
 let sceneAnimationFrame = 0;
 let lastFrameAt = 0;
+let lastCollectionReadout = "";
 
-function updateNetworkStatus(message) {
-  networkStatus.textContent = message;
-  networkStatus.classList.toggle("is-active", networkActive);
+function updateCollectionDisplay() {
+  const progress = Math.floor(apparatus.collectionProgress);
+  const countLabel = `${apparatus.collected} ${apparatus.collected === 1 ? "VIAL" : "VIALS"}`;
+  const readout = `${countLabel} · ${progress}%`;
+
+  if (readout !== lastCollectionReadout) {
+    collectionCount.textContent = countLabel;
+    collectionFill.style.width = `${progress}%`;
+    collectionProgressBar.setAttribute("aria-valuenow", String(progress));
+    collectionProgressBar.setAttribute("aria-valuetext", `${progress}% full; ${countLabel.toLowerCase()} collected`);
+    lastCollectionReadout = readout;
+  }
+}
+
+function updateSystemStatus() {
+  const heatOn = apparatus.leftHeat || apparatus.rightHeat;
+  let status;
+  let detail;
+
+  if (!apparatus.powered) {
+    status = heatOn ? "HEATERS ON" : "STANDBY";
+    detail = heatOn
+      ? "The hearths are lit, but network power is off."
+      : "Power the network to begin the distillation.";
+  } else if (!apparatus.valveOpen) {
+    status = "VALVE CLOSED";
+    detail = heatOn ? "Heat is building behind the closed valve." : "Open the pipe valve to connect the network.";
+  } else if (!apparatus.collectorOpen) {
+    status = "FLASK SEALED";
+    detail = "The collection flask is sealed; open it to receive the distillate.";
+  } else if (!heatOn) {
+    status = "PRIMED";
+    detail = "The pipes are ready. Light either heating chamber to begin.";
+  } else {
+    status = "DISTILLING";
+    const activeHearths = Number(apparatus.leftHeat) + Number(apparatus.rightHeat);
+    detail = `${activeHearths} heating chamber${activeHearths === 1 ? "" : "s"} feeding the collection flask.`;
+  }
+
+  systemStatus.textContent = status;
+  systemDetail.textContent = detail;
+  systemStatus.classList.toggle("is-flowing", isNetworkFlowing());
+  systemStatus.classList.toggle(
+    "is-warning",
+    (!apparatus.powered && heatOn) || (apparatus.powered && (!apparatus.valveOpen || !apparatus.collectorOpen))
+  );
+  networkStatus.textContent = status;
+  networkStatus.classList.toggle("is-active", isNetworkFlowing());
+
+  apparatusControlButtons.forEach((button) => {
+    const component = button.dataset.apparatusControl;
+    let enabled;
+
+    switch (component) {
+      case "power":
+        enabled = apparatus.powered;
+        break;
+      case "heat-left":
+        enabled = apparatus.leftHeat;
+        break;
+      case "heat-right":
+        enabled = apparatus.rightHeat;
+        break;
+      case "valve":
+        enabled = apparatus.valveOpen;
+        break;
+      case "collector":
+        enabled = apparatus.collectorOpen;
+        break;
+      default:
+        throw new Error(`Unknown alembic component control: ${component}`);
+    }
+
+    button.setAttribute("aria-pressed", String(enabled));
+    const stateLabel = button.querySelector("strong");
+    if (!(stateLabel instanceof HTMLElement)) {
+      throw new Error("An alembic component control is missing its state label.");
+    }
+    stateLabel.textContent = component === "valve"
+      ? (enabled ? "OPEN" : "CLOSED")
+      : component === "collector"
+        ? (enabled ? "OPEN" : "SEALED")
+        : (enabled ? "ON" : "OFF");
+  });
+
+  updateCollectionDisplay();
+}
+
+function updateApparatus(deltaTime) {
+  if (!isNetworkFlowing()) {
+    return;
+  }
+
+  apparatus.collectionProgress += deltaTime * 12;
+  if (apparatus.collectionProgress >= 100) {
+    apparatus.collectionProgress -= 100;
+    apparatus.collected += 1;
+    updateSystemStatus();
+    return;
+  }
+
+  updateCollectionDisplay();
+}
+
+function toggleApparatusComponent(component) {
+  player.target = null;
+  player.pendingInteraction = false;
+  player.walking = false;
+
+  switch (component) {
+    case "power":
+      apparatus.powered = !apparatus.powered;
+      break;
+    case "heat-left":
+      apparatus.leftHeat = !apparatus.leftHeat;
+      break;
+    case "heat-right":
+      apparatus.rightHeat = !apparatus.rightHeat;
+      break;
+    case "valve":
+      apparatus.valveOpen = !apparatus.valveOpen;
+      break;
+    case "collector":
+      apparatus.collectorOpen = !apparatus.collectorOpen;
+      break;
+    default:
+      throw new Error(`Unknown alembic component control: ${component}`);
+  }
+
+  updateSystemStatus();
 }
 
 function cancelPendingInteraction() {
@@ -1177,7 +1523,7 @@ function cancelPendingInteraction() {
   }
 
   player.pendingInteraction = false;
-  updateNetworkStatus(networkActive ? "NETWORK ACTIVE" : "NETWORK DORMANT");
+  updateSystemStatus();
 }
 
 function canPlayerOccupy(x, y) {
@@ -1221,24 +1567,19 @@ function movePlayer(dx, dy) {
   return { moved, blocked };
 }
 
-function toggleAlembicNetwork() {
-  networkActive = !networkActive;
-  updateNetworkStatus(networkActive ? "NETWORK ACTIVE" : "NETWORK DORMANT");
-}
-
 function interactWithAlembic() {
   const distance = Math.hypot(player.x - 478, player.y - 426);
 
   if (distance <= 195) {
     player.pendingInteraction = false;
     player.target = null;
-    toggleAlembicNetwork();
+    toggleApparatusComponent("power");
     return;
   }
 
   player.pendingInteraction = true;
   player.target = { x: 478, y: 504 };
-  updateNetworkStatus("APPROACHING ALEMBIC");
+  systemDetail.textContent = "Apprentice approaching the network power control.";
 }
 
 function setPlayerTarget(x, y) {
@@ -1285,7 +1626,7 @@ function updatePlayer(deltaTime) {
     player.walking = false;
     if (player.pendingInteraction) {
       player.pendingInteraction = false;
-      toggleAlembicNetwork();
+      toggleApparatusComponent("power");
     }
     return;
   }
@@ -1300,8 +1641,24 @@ function updatePlayer(deltaTime) {
   if (movement.blocked && !movement.moved) {
     player.target = null;
     player.pendingInteraction = false;
-    updateNetworkStatus("THE TABLE BLOCKS THE WAY");
+    systemDetail.textContent = "The workbench blocks that path.";
   }
+}
+
+function getApparatusComponentAt(x, y) {
+  if (x >= 557 && x <= 584 && y >= 347 && y <= 382) {
+    return "valve";
+  }
+  if (x >= 588 && x <= 627 && y >= 320 && y <= 388) {
+    return "collector";
+  }
+  if (x >= 366 && x <= 414 && y >= 362 && y <= 416) {
+    return "heat-left";
+  }
+  if (x >= 516 && x <= 560 && y >= 362 && y <= 416) {
+    return "heat-right";
+  }
+  return null;
 }
 
 canvas.addEventListener("click", (event) => {
@@ -1312,8 +1669,14 @@ canvas.addEventListener("click", (event) => {
   const bounds = canvas.getBoundingClientRect();
   const x = ((event.clientX - bounds.left) / bounds.width) * width;
   const y = ((event.clientY - bounds.top) / bounds.height) * height;
+  const component = getApparatusComponentAt(x, y);
 
-  if (x >= 415 && x <= 635 && y >= 250 && y <= 430) {
+  if (component) {
+    toggleApparatusComponent(component);
+    return;
+  }
+
+  if (x >= 425 && x <= 530 && y >= 250 && y <= 342) {
     interactWithAlembic();
     return;
   }
@@ -1321,6 +1684,18 @@ canvas.addEventListener("click", (event) => {
   setPlayerTarget(x, y);
 });
 
+canvas.addEventListener("pointermove", (event) => {
+  const bounds = canvas.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width) * width;
+  const y = ((event.clientY - bounds.top) / bounds.height) * height;
+  canvas.style.cursor = getApparatusComponentAt(x, y) ? "pointer" : "";
+});
+
+apparatusControlButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    toggleApparatusComponent(button.dataset.apparatusControl);
+  });
+});
 document.addEventListener("keydown", (event) => {
   if (gameScreen.hidden || [...document.querySelectorAll("dialog")].some((dialog) => dialog.open)) {
     return;
@@ -1385,6 +1760,7 @@ function animateScene(timestamp) {
     const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
     updatePlayer(deltaTime);
+    updateApparatus(deltaTime);
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
@@ -1532,3 +1908,4 @@ document.addEventListener("visibilitychange", () => {
 motionPreference.addEventListener("change", startSceneAnimation);
 
 applyLevel(selectedLevelId);
+updateSystemStatus();

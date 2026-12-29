@@ -691,6 +691,146 @@ h1 em {
   text-shadow: 0 0 8px rgba(115, 222, 183, 0.4);
 }
 
+.apparatus-card {
+  border-top: 2px solid var(--gold);
+}
+
+.apparatus-card h2 {
+  margin: 8px 0 12px;
+  font-size: 17px;
+}
+
+.apparatus-readout {
+  padding: 10px 11px;
+  border: 1px solid rgba(75, 82, 95, 0.16);
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.apparatus-status-row,
+.collection-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.apparatus-status-row span,
+.collection-summary span {
+  color: #82785f;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.apparatus-status-row strong {
+  color: #76543b;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.apparatus-status-row strong.is-flowing {
+  color: #367c68;
+}
+
+.apparatus-status-row strong.is-warning {
+  color: #a54f3f;
+}
+
+.apparatus-readout p {
+  margin: 5px 0 0;
+  color: #746e62;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.collection-summary {
+  margin: 11px 0 6px;
+}
+
+.collection-summary strong {
+  color: #59463c;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.collection-progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgba(69, 70, 78, 0.14);
+}
+
+.collection-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b9774c, #d5ad63, #6d9c83);
+  transition: width 140ms linear;
+}
+
+.apparatus-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.apparatus-control {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid rgba(68, 65, 58, 0.18);
+  background: rgba(244, 238, 223, 0.74);
+  color: #655d50;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.apparatus-control:hover,
+.apparatus-control:focus-visible {
+  border-color: rgba(166, 126, 66, 0.74);
+  background: #fffaf0;
+}
+
+.apparatus-control[aria-pressed="true"] {
+  border-color: rgba(101, 137, 112, 0.55);
+  background: rgba(219, 231, 211, 0.62);
+  color: #355b4b;
+}
+
+.apparatus-control span {
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.apparatus-control strong {
+  color: #8e7652;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.apparatus-control[aria-pressed="true"] strong {
+  color: #367c68;
+}
+
+.apparatus-control:last-child {
+  grid-column: 1 / -1;
+}
+
+.apparatus-note {
+  margin: 8px 0 0;
+  color: #8a806c;
+  font-size: 8px;
+  font-style: italic;
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;

@@ -105,11 +105,57 @@
             </div>
             <div class="game-controls">
               <span class="control-hint">WASD / ARROWS <b>MOVE</b> <i>·</i> CLICK TO WALK</span>
-              <span class="control-hint">PRESS E / CLICK ALEMBIC <strong class="network-status" id="network-status" aria-live="polite">NETWORK DORMANT</strong></span>
+              <span class="control-hint">PRESS E: NETWORK POWER <strong class="network-status" id="network-status">STANDBY</strong></span>
             </div>
           </section>
 
           <aside class="side-rail" aria-label="Chapter details">
+            <section class="side-card apparatus-card" aria-labelledby="apparatus-title">
+              <div class="card-heading">
+                <span class="card-icon" aria-hidden="true">⌘</span>
+                <p class="card-kicker">WORKSHOP CONTROLS</p>
+              </div>
+              <h2 id="apparatus-title">Alembic network</h2>
+              <div class="apparatus-readout">
+                <div class="apparatus-status-row">
+                  <span>LIVE SYSTEM STATUS</span>
+                  <strong id="system-status" aria-live="polite">STANDBY</strong>
+                </div>
+                <p id="system-detail">Power the network to begin the distillation.</p>
+              </div>
+              <div class="collection-summary">
+                <span>COLLECTED ESSENCE</span>
+                <strong id="collection-count">0 VIALS</strong>
+              </div>
+              <div
+                class="collection-progress"
+                id="collection-progress"
+                role="progressbar"
+                aria-label="Collection flask fill"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              ><span id="collection-fill"></span></div>
+              <div class="apparatus-controls" aria-label="Alembic component controls">
+                <button class="apparatus-control" type="button" data-apparatus-control="power" aria-pressed="false">
+                  <span>NETWORK POWER</span><strong>OFF</strong>
+                </button>
+                <button class="apparatus-control" type="button" data-apparatus-control="heat-left" aria-pressed="false">
+                  <span>LEFT CHAMBER</span><strong>OFF</strong>
+                </button>
+                <button class="apparatus-control" type="button" data-apparatus-control="heat-right" aria-pressed="false">
+                  <span>RIGHT CHAMBER</span><strong>OFF</strong>
+                </button>
+                <button class="apparatus-control" type="button" data-apparatus-control="valve" aria-pressed="true">
+                  <span>PIPE VALVE</span><strong>OPEN</strong>
+                </button>
+                <button class="apparatus-control" type="button" data-apparatus-control="collector" aria-pressed="true">
+                  <span>COLLECTION FLASK</span><strong>OPEN</strong>
+                </button>
+              </div>
+              <p class="apparatus-note">Select a component here or in the scene.</p>
+            </section>
+
             <section class="side-card objective-card" aria-labelledby="objective-title">
               <div class="card-heading">
                 <span class="card-icon" aria-hidden="true">✦</span>
@@ -169,7 +215,7 @@
         <ol class="instruction-list">
           <li><span>01</span><div><strong>Choose a chapter</strong><p>Use Select Level to pick the place where your journey begins.</p></div></li>
           <li><span>02</span><div><strong>Enter the atelier</strong><p>Start Game opens the selected scene. Return to the title whenever you wish.</p></div></li>
-          <li><span>03</span><div><strong>Guide the alembic network</strong><p>Move with WASD or the arrow keys, or click a spot to walk there. Press E or click the central alembic to switch the network on or off.</p></div></li>
+          <li><span>03</span><div><strong>Guide the alembic network</strong><p>Move with WASD or the arrow keys, or click a spot to walk there. Press E to power the network, then click apparatus parts in the scene or use the workshop controls to heat either chamber, open or close the pipe valve, and seal the collection flask.</p></div></li>
         </ol>
         <div class="dialog-footer">
           <span class="dialog-note">TAKE YOUR TIME. WONDER IS THE POINT.</span>
