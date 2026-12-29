@@ -12,6 +12,26 @@ if (!context) {
 
 const width = canvas.width;
 const height = canvas.height;
+const player = {
+  x: 145,
+  y: 507,
+  speed: 175,
+  walking: false,
+  facing: 1,
+  target: null,
+  pendingInteraction: false
+};
+const networkNodes = [
+  [304, 365],
+  [478, 365],
+  [603, 365],
+  [683, 365]
+];
+const tableLegs = [
+  { left: 82, right: 120, top: 444, bottom: 540 },
+  { left: 840, right: 878, top: 444, bottom: 540 }
+];
+let networkActive = false;
 const motes = [
   [95, 186, 1.4, 0.2],
   [159, 242, 2, 1.1],
@@ -51,9 +71,12 @@ function drawWorkshop(time = 0) {
   drawScaffolding(ctx);
   drawWallMosaics(ctx);
   drawShelves(ctx);
+  drawFloor(ctx);
   drawWorkbench(ctx);
+  drawNetworkLines(ctx, time);
   drawAlembic(ctx, 478, 383, time);
   drawSideEquipment(ctx, time);
+  drawPlayer(ctx, player, time);
   drawAmbientMotes(ctx, time);
   drawVignette(ctx);
 }
@@ -528,6 +551,147 @@ function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor) 
   ctx.fillRect(x + bottleWidth / 2 - neck / 2 - 2, top - 2, neck + 4, 3);
 }
 
+function drawFloor(ctx) {
+  const floor = ctx.createLinearGradient(0, 446, 0, height);
+  floor.addColorStop(0, "#57483e");
+  floor.addColorStop(1, "#292a32");
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, 446, width, height - 446);
+
+  ctx.strokeStyle = "rgba(218, 189, 133, 0.14)";
+  ctx.lineWidth = 1;
+  [456, 476, 504, 536].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  });
+  [40, 170, 330, 480, 630, 790, 920].forEach((x) => {
+    ctx.beginPath();
+    ctx.moveTo(480 + (x - 480) * 0.18, 446);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  });
+}
+
+function drawNetworkLines(ctx, time) {
+  const activeColor = networkActive ? "rgba(111, 226, 190, 0.9)" : "rgba(192, 151, 93, 0.56)";
+  const points = networkNodes;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = networkActive ? "rgba(107, 227, 189, 0.32)" : "rgba(43, 34, 33, 0.78)";
+  ctx.lineWidth = networkActive ? 7 : 5;
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  ctx.bezierCurveTo(360, 366, 412, 363, points[1][0], points[1][1]);
+  ctx.bezierCurveTo(535, 368, 563, 363, points[2][0], points[2][1]);
+  ctx.lineTo(points[3][0], points[3][1]);
+  ctx.stroke();
+
+  ctx.strokeStyle = activeColor;
+  ctx.lineWidth = networkActive ? 2.5 : 1.5;
+  ctx.setLineDash(networkActive ? [4, 8] : []);
+  ctx.lineDashOffset = -time * 24;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  points.forEach(([x, y], index) => {
+    const pulse = networkActive ? 0.72 + Math.sin(time * 5 - index) * 0.2 : 0.45;
+    ctx.fillStyle = networkActive ? `rgba(122, 244, 201, ${pulse})` : "rgba(213, 171, 105, 0.7)";
+    ctx.beginPath();
+    ctx.arc(x, y, networkActive ? 3.5 : 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawPlayer(ctx, character, time) {
+  const stride = character.walking ? Math.sin(time * 13) * 4 : 0;
+  const bob = character.walking ? Math.abs(Math.sin(time * 13)) * 1.5 : 0;
+  const x = character.x;
+  const y = character.y - bob;
+  const direction = character.facing;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 17, 22, 0.44)";
+  ctx.beginPath();
+  ctx.ellipse(x, character.y + 1, 15, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#312a31";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y - 12);
+  ctx.lineTo(x - 6 - stride, y - 2);
+  ctx.moveTo(x + 5, y - 12);
+  ctx.lineTo(x + 6 + stride, y - 2);
+  ctx.stroke();
+  ctx.strokeStyle = "#c09a61";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 7 - stride, y - 2);
+  ctx.lineTo(x - 3 - stride, y - 2);
+  ctx.moveTo(x + 3 + stride, y - 2);
+  ctx.lineTo(x + 7 + stride, y - 2);
+  ctx.stroke();
+
+  const robe = ctx.createLinearGradient(x - 12, 0, x + 12, 0);
+  robe.addColorStop(0, "#34405d");
+  robe.addColorStop(0.5, "#596180");
+  robe.addColorStop(1, "#34344a");
+  ctx.fillStyle = robe;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y - 32);
+  ctx.quadraticCurveTo(x, y - 36, x + 8, y - 32);
+  ctx.lineTo(x + 12, y - 7);
+  ctx.quadraticCurveTo(x, y - 3, x - 12, y - 7);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#c5a369";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 29);
+  ctx.lineTo(x, y - 7);
+  ctx.moveTo(x - 9, y - 8);
+  ctx.quadraticCurveTo(x, y - 5, x + 9, y - 8);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#d7b887";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 7 * direction, y - 28);
+  ctx.lineTo(x - 12 * direction, y - 18);
+  ctx.moveTo(x + 7 * direction, y - 28);
+  ctx.lineTo(x + 12 * direction, y - 18);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e0b995";
+  ctx.beginPath();
+  ctx.arc(x, y - 40, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#362c30";
+  ctx.beginPath();
+  ctx.arc(x, y - 43, 7, Math.PI, Math.PI * 2);
+  ctx.lineTo(x + 6, y - 39);
+  ctx.quadraticCurveTo(x, y - 41, x - 6, y - 39);
+  ctx.closePath();
+  ctx.fill();
+
+  const orbX = x + direction * 13;
+  const orbY = y - 18;
+  ctx.fillStyle = networkActive ? "rgba(132, 255, 214, 0.9)" : "rgba(232, 197, 124, 0.88)";
+  ctx.shadowColor = networkActive ? "#79e9c6" : "#e8c57c";
+  ctx.shadowBlur = networkActive ? 12 : 6;
+  ctx.beginPath();
+  ctx.arc(orbX, orbY, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawWorkbench(ctx) {
   ctx.fillStyle = "rgba(20, 21, 31, 0.45)";
   ctx.beginPath();
@@ -542,8 +706,8 @@ function drawWorkbench(ctx) {
   ctx.beginPath();
   ctx.moveTo(0, 382);
   ctx.lineTo(960, 368);
-  ctx.lineTo(960, height);
-  ctx.lineTo(0, height);
+  ctx.lineTo(960, 454);
+  ctx.lineTo(0, 460);
   ctx.closePath();
   ctx.fill();
 
@@ -579,6 +743,25 @@ function drawWorkbench(ctx) {
   drawMosaicBand(ctx, 20, 422, 920, 13, true);
   ctx.fillStyle = "rgba(221, 185, 118, 0.58)";
   ctx.fillRect(0, 410, width, 2);
+
+  const leg = ctx.createLinearGradient(82, 0, 120, 0);
+  leg.addColorStop(0, "#342c2d");
+  leg.addColorStop(0.45, "#76543b");
+  leg.addColorStop(1, "#302a30");
+  ctx.fillStyle = leg;
+  ctx.fillRect(84, 449, 34, 91);
+  ctx.fillRect(842, 449, 34, 91);
+  ctx.fillStyle = "#a17a4e";
+  ctx.fillRect(80, 529, 42, 6);
+  ctx.fillRect(838, 529, 42, 6);
+  ctx.strokeStyle = "rgba(233, 194, 124, 0.42)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(88, 455);
+  ctx.lineTo(88, 523);
+  ctx.moveTo(846, 455);
+  ctx.lineTo(846, 523);
+  ctx.stroke();
 }
 
 function drawAlembic(ctx, x, baseY, time) {
@@ -919,8 +1102,11 @@ const objectiveCopy = document.querySelector("#objective-copy");
 const levelDialog = document.querySelector("#level-dialog");
 const levelAnnouncement = document.querySelector("#level-announcement");
 const confirmLevelButton = document.querySelector("#confirm-level");
+const networkStatus = document.querySelector("#network-status");
 const levelButtons = [...document.querySelectorAll("[data-level]")];
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const movementKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
+const keysDown = new Set();
 
 if (
   !(titleScreen instanceof HTMLElement) ||
@@ -939,6 +1125,7 @@ if (
   !(levelDialog instanceof HTMLDialogElement) ||
   !(levelAnnouncement instanceof HTMLElement) ||
   !(confirmLevelButton instanceof HTMLButtonElement) ||
+  !(networkStatus instanceof HTMLElement) ||
   levelButtons.length === 0
 ) {
   throw new Error("The game menu could not be initialized.");
@@ -979,6 +1166,188 @@ let pendingLevelId = selectedLevelId;
 let sceneAnimationFrame = 0;
 let lastFrameAt = 0;
 
+function updateNetworkStatus(message) {
+  networkStatus.textContent = message;
+  networkStatus.classList.toggle("is-active", networkActive);
+}
+
+function cancelPendingInteraction() {
+  if (!player.pendingInteraction) {
+    return;
+  }
+
+  player.pendingInteraction = false;
+  updateNetworkStatus(networkActive ? "NETWORK ACTIVE" : "NETWORK DORMANT");
+}
+
+function canPlayerOccupy(x, y) {
+  const left = x - 9;
+  const right = x + 9;
+  const top = y - 46;
+
+  if (left < 18 || right > width - 18 || y < 500 || y > 527) {
+    return false;
+  }
+
+  return !tableLegs.some((leg) =>
+    left < leg.right && right > leg.left && top < leg.bottom && y > leg.top
+  );
+}
+
+function movePlayer(dx, dy) {
+  let moved = false;
+  let blocked = false;
+
+  if (dx !== 0) {
+    const nextX = player.x + dx;
+    if (canPlayerOccupy(nextX, player.y)) {
+      player.x = nextX;
+      moved = true;
+    } else {
+      blocked = true;
+    }
+  }
+
+  if (dy !== 0) {
+    const nextY = player.y + dy;
+    if (canPlayerOccupy(player.x, nextY)) {
+      player.y = nextY;
+      moved = true;
+    } else {
+      blocked = true;
+    }
+  }
+
+  return { moved, blocked };
+}
+
+function toggleAlembicNetwork() {
+  networkActive = !networkActive;
+  updateNetworkStatus(networkActive ? "NETWORK ACTIVE" : "NETWORK DORMANT");
+}
+
+function interactWithAlembic() {
+  const distance = Math.hypot(player.x - 478, player.y - 426);
+
+  if (distance <= 195) {
+    player.pendingInteraction = false;
+    player.target = null;
+    toggleAlembicNetwork();
+    return;
+  }
+
+  player.pendingInteraction = true;
+  player.target = { x: 478, y: 504 };
+  updateNetworkStatus("APPROACHING ALEMBIC");
+}
+
+function setPlayerTarget(x, y) {
+  cancelPendingInteraction();
+  player.target = {
+    x: Math.max(130, Math.min(830, x)),
+    y: Math.max(500, Math.min(527, y))
+  };
+}
+
+function updatePlayer(deltaTime) {
+  const horizontal =
+    Number(keysDown.has("d") || keysDown.has("arrowright")) -
+    Number(keysDown.has("a") || keysDown.has("arrowleft"));
+  const vertical =
+    Number(keysDown.has("s") || keysDown.has("arrowdown")) -
+    Number(keysDown.has("w") || keysDown.has("arrowup"));
+
+  if (horizontal !== 0 || vertical !== 0) {
+    cancelPendingInteraction();
+    player.target = null;
+    const magnitude = Math.hypot(horizontal, vertical);
+    const dx = (horizontal / magnitude) * player.speed * deltaTime;
+    const dy = (vertical / magnitude) * player.speed * deltaTime;
+    const movement = movePlayer(dx, dy);
+    player.walking = movement.moved;
+    if (horizontal !== 0) {
+      player.facing = Math.sign(horizontal);
+    }
+    return;
+  }
+
+  if (!player.target) {
+    player.walking = false;
+    return;
+  }
+
+  const dx = player.target.x - player.x;
+  const dy = player.target.y - player.y;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance <= 2) {
+    player.target = null;
+    player.walking = false;
+    if (player.pendingInteraction) {
+      player.pendingInteraction = false;
+      toggleAlembicNetwork();
+    }
+    return;
+  }
+
+  const step = Math.min(player.speed * deltaTime, distance);
+  const movement = movePlayer((dx / distance) * step, (dy / distance) * step);
+  player.walking = movement.moved;
+  if (Math.abs(dx) > 0.5) {
+    player.facing = Math.sign(dx);
+  }
+
+  if (movement.blocked && !movement.moved) {
+    player.target = null;
+    player.pendingInteraction = false;
+    updateNetworkStatus("THE TABLE BLOCKS THE WAY");
+  }
+}
+
+canvas.addEventListener("click", (event) => {
+  if (gameScreen.hidden || [...document.querySelectorAll("dialog")].some((dialog) => dialog.open)) {
+    return;
+  }
+
+  const bounds = canvas.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width) * width;
+  const y = ((event.clientY - bounds.top) / bounds.height) * height;
+
+  if (x >= 415 && x <= 635 && y >= 250 && y <= 430) {
+    interactWithAlembic();
+    return;
+  }
+
+  setPlayerTarget(x, y);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (gameScreen.hidden || [...document.querySelectorAll("dialog")].some((dialog) => dialog.open)) {
+    return;
+  }
+
+  const key = event.key.toLowerCase();
+  if (movementKeys.has(key)) {
+    event.preventDefault();
+    keysDown.add(key);
+    return;
+  }
+
+  if (key === "e" && !event.repeat) {
+    event.preventDefault();
+    interactWithAlembic();
+  }
+});
+
+document.addEventListener("keyup", (event) => {
+  keysDown.delete(event.key.toLowerCase());
+});
+
+window.addEventListener("blur", () => {
+  keysDown.clear();
+  player.walking = false;
+});
+
 function applyLevel(levelId) {
   const level = levels[levelId];
 
@@ -1007,14 +1376,16 @@ function renderPendingLevel() {
 }
 
 function animateScene(timestamp) {
-  if (gameScreen.hidden || document.hidden || motionPreference.matches) {
+  if (gameScreen.hidden || document.hidden) {
     sceneAnimationFrame = 0;
     return;
   }
 
   if (timestamp - lastFrameAt >= 1000 / 30) {
-    drawWorkshop(timestamp / 1000);
+    const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
+    updatePlayer(deltaTime);
+    drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
   sceneAnimationFrame = window.requestAnimationFrame(animateScene);
@@ -1025,7 +1396,7 @@ function startSceneAnimation() {
   sceneAnimationFrame = 0;
   lastFrameAt = 0;
 
-  if (motionPreference.matches || gameScreen.hidden || document.hidden) {
+  if (gameScreen.hidden || document.hidden) {
     drawWorkshop(0);
     return;
   }
@@ -1036,6 +1407,10 @@ function startSceneAnimation() {
 function stopSceneAnimation() {
   window.cancelAnimationFrame(sceneAnimationFrame);
   sceneAnimationFrame = 0;
+  keysDown.clear();
+  player.target = null;
+  cancelPendingInteraction();
+  player.walking = false;
   drawWorkshop(0);
 }
 
@@ -1147,6 +1522,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     window.cancelAnimationFrame(sceneAnimationFrame);
     sceneAnimationFrame = 0;
+    keysDown.clear();
+    player.walking = false;
   } else if (!gameScreen.hidden) {
     startSceneAnimation();
   }
