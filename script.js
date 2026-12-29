@@ -1736,7 +1736,17 @@ const hudPurityVal = document.querySelector("#hud-purity-val");
 const hudPurityFill = document.querySelector("#hud-purity-fill");
 const hudPauseBtn = document.querySelector("#hud-pause-btn");
 const hudRestartBtn = document.querySelector("#hud-restart-btn");
+const outcomeOverlay = document.querySelector("#outcome-overlay");
+const outcomeKicker = document.querySelector("#outcome-kicker");
+const outcomeTitle = document.querySelector("#outcome-title");
+const outcomeReason = document.querySelector("#outcome-reason");
+const outcomeElixirs = document.querySelector("#outcome-elixirs");
+const outcomeScore = document.querySelector("#outcome-score");
+const outcomeTime = document.querySelector("#outcome-time");
+const outcomeRetryBtn = document.querySelector("#outcome-retry");
+const outcomeNextBtn = document.querySelector("#outcome-next");
 let isGamePaused = false;
+let activeOutcome = null;
 const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
@@ -1834,6 +1844,15 @@ if (
   !(hudPurityFill instanceof HTMLElement) ||
   !(hudPauseBtn instanceof HTMLButtonElement) ||
   !(hudRestartBtn instanceof HTMLButtonElement) ||
+  !(outcomeOverlay instanceof HTMLElement) ||
+  !(outcomeKicker instanceof HTMLElement) ||
+  !(outcomeTitle instanceof HTMLElement) ||
+  !(outcomeReason instanceof HTMLElement) ||
+  !(outcomeElixirs instanceof HTMLElement) ||
+  !(outcomeScore instanceof HTMLElement) ||
+  !(outcomeTime instanceof HTMLElement) ||
+  !(outcomeRetryBtn instanceof HTMLButtonElement) ||
+  !(outcomeNextBtn instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2624,7 +2643,7 @@ function animateScene(timestamp) {
   if (timestamp - lastFrameAt >= 1000 / 30) {
     const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
-    if (!isGamePaused) {
+    if (!isGamePaused && !activeOutcome) {
       updatePlayer(deltaTime);
       updateStealth(deltaTime);
       updatePlaster(deltaTime);
@@ -2633,6 +2652,7 @@ function animateScene(timestamp) {
       updateLevel1Guide();
       updateLevel2Guide();
       updateLevel3Guide();
+      checkLevelOutcome();
     }
     updateHud();
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
@@ -3086,7 +3106,57 @@ function togglePause() {
   }
 }
 
+function getLevelTargetAndCollected() {
+  if (selectedLevelId === "garden") {
+    return { target: 3, collected: Math.max(0, apparatus.pureCollected - level3State.baselineCollected) };
+  }
+  if (selectedLevelId === "observatory") {
+    return { target: 2, collected: Math.max(0, apparatus.pureCollected - level2State.baselineCollected) };
+  }
+  return { target: 1, collected: apparatus.pureCollected };
+}
+
+function showOutcome(outcome, title, reason) {
+  const { target, collected } = getLevelTargetAndCollected();
+  activeOutcome = outcome;
+  outcomeOverlay.dataset.outcome = outcome;
+  outcomeKicker.textContent = outcome === "win" ? "LEVEL COMPLETE" : "LEVEL FAILED";
+  outcomeTitle.textContent = title;
+  outcomeReason.textContent = reason;
+  outcomeElixirs.textContent = `${Math.min(target, collected)} / ${target}`;
+  outcomeScore.textContent = String(apparatus.score);
+  outcomeTime.textContent = formatPlasterTime(plaster.remaining);
+  outcomeNextBtn.hidden = outcome !== "win";
+  outcomeNextBtn.textContent = selectedLevelId === "garden" ? "PLAY AGAIN" : "NEXT LEVEL";
+  outcomeOverlay.hidden = false;
+}
+
+function hideOutcome() {
+  activeOutcome = null;
+  outcomeOverlay.hidden = true;
+}
+
+function checkLevelOutcome() {
+  if (activeOutcome || gameScreen.hidden) {
+    return;
+  }
+  const { target, collected } = getLevelTargetAndCollected();
+  if (collected >= target) {
+    const levelLabel = selectedLevelId === "garden" ? "Master Victory!" : "Victory!";
+    const msg =
+      selectedLevelId === "garden"
+        ? "All three alembic chambers have been purified in time."
+        : `You purified all ${target} required elixir${target === 1 ? "" : "s"} safely.`;
+    showOutcome("win", levelLabel, msg);
+  } else if (plaster.expired) {
+    showOutcome("lose", "Time Expired", "The lime plaster set before all elixirs were purified.");
+  } else if (apparatus.leftTripped || apparatus.rightTripped) {
+    showOutcome("lose", "Flask Overheated", "Safety cutoff triggered from excessive heat. Retry with lower intensity.");
+  }
+}
+
 function restartCurrentLevel() {
+  hideOutcome();
   isGamePaused = false;
   hudPauseBtn.setAttribute("aria-pressed", "false");
   hudPauseBtn.textContent = "PAUSE";
@@ -3105,6 +3175,21 @@ function restartCurrentLevel() {
   resetPlaster();
   updateHud();
 }
+
+outcomeRetryBtn.addEventListener("click", restartCurrentLevel);
+outcomeNextBtn.addEventListener("click", () => {
+  hideOutcome();
+  if (selectedLevelId === "atelier") {
+    applyLevel("observatory");
+  } else if (selectedLevelId === "observatory") {
+    applyLevel("garden");
+  } else {
+    applyLevel("atelier");
+  }
+  resetPlaster();
+  updateHud();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 hudPauseBtn.addEventListener("click", togglePause);
 hudRestartBtn.addEventListener("click", restartCurrentLevel);

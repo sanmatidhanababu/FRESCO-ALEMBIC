@@ -118,6 +118,22 @@
                 Your browser does not support the HTML5 canvas.
               </canvas>
               <div class="scene-vignette" aria-hidden="true"></div>
+              <div class="outcome-overlay" id="outcome-overlay" data-outcome="win" role="dialog" aria-modal="true" aria-labelledby="outcome-title" hidden>
+                <div class="outcome-card">
+                  <p class="outcome-kicker" id="outcome-kicker">LEVEL COMPLETE</p>
+                  <h2 id="outcome-title">Victory!</h2>
+                  <p class="outcome-reason" id="outcome-reason">All required pure elixirs have been purified.</p>
+                  <dl class="outcome-stats">
+                    <div><dt>ELIXIRS</dt><dd id="outcome-elixirs">1 / 1</dd></div>
+                    <div><dt>SCORE</dt><dd id="outcome-score">100</dd></div>
+                    <div><dt>TIME LEFT</dt><dd id="outcome-time">02:10</dd></div>
+                  </dl>
+                  <div class="outcome-actions">
+                    <button class="hud-btn hud-btn-secondary" id="outcome-retry" type="button">RETRY</button>
+                    <button class="hud-btn" id="outcome-next" type="button">NEXT LEVEL</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="game-controls">
               <span class="control-hint">WASD / ARROWS <b>MOVE</b> <i>·</i> SHIFT <b>QUIET STEP</b> <i>·</i> CLICK TO WALK</span>
