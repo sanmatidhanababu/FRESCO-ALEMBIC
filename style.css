@@ -1450,6 +1450,84 @@ h1 em {
   border-left: 3px solid #48798e;
 }
 
+.level3-guide {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(146, 72, 62, 0.35);
+}
+
+.level3-guide-kicker {
+  margin: 0 0 8px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #8b362d;
+}
+
+.level3-chambers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.level3-chamber {
+  padding: 6px 5px;
+  border: 1px solid rgba(132, 92, 82, 0.34);
+  background: rgba(242, 232, 228, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.level3-chamber strong {
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: #54312d;
+}
+
+.level3-chamber span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #7c5e58;
+}
+
+.level3-chamber[data-state="active"] {
+  border-color: rgba(184, 138, 52, 0.7);
+  background: rgba(246, 232, 192, 0.75);
+}
+
+.level3-chamber[data-state="active"] span {
+  color: #8f6318;
+}
+
+.level3-chamber[data-state="active"] .level2-lane-bar span {
+  background: #b88a34;
+}
+
+.level3-chamber[data-state="done"] {
+  border-color: rgba(61, 133, 108, 0.65);
+  background: rgba(220, 242, 232, 0.85);
+}
+
+.level3-chamber[data-state="done"] span {
+  color: #245744;
+}
+
+.level3-chamber[data-state="done"] .level2-lane-bar span {
+  background: #3d856c;
+}
+
+.level3-hint {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #6b2922;
+  background: rgba(232, 188, 178, 0.32);
+  border-left: 3px solid #9e3d33;
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;

@@ -305,6 +305,37 @@
                   <button class="level1-continue" id="continue-level3" type="button">CONTINUE TO LEVEL 3</button>
                 </div>
               </div>
+              <div class="level3-guide" id="level3-guide" aria-label="Level 3 master simulation challenge" hidden>
+                <p class="level3-guide-kicker">LEVEL 3 · MASTER SIMULATION (FINAL)</p>
+                <div class="level3-chambers">
+                  <div class="level3-chamber" id="level3-chamber-1" data-state="idle">
+                    <strong>CHAMBER I</strong>
+                    <span id="level3-chamber-1-status">READY</span>
+                    <div class="level2-lane-bar" aria-hidden="true"><span id="level3-progress-1"></span></div>
+                  </div>
+                  <div class="level3-chamber" id="level3-chamber-2" data-state="idle">
+                    <strong>CHAMBER II</strong>
+                    <span id="level3-chamber-2-status">READY</span>
+                    <div class="level2-lane-bar" aria-hidden="true"><span id="level3-progress-2"></span></div>
+                  </div>
+                  <div class="level3-chamber" id="level3-chamber-3" data-state="idle">
+                    <strong>CHAMBER III</strong>
+                    <span id="level3-chamber-3-status">READY</span>
+                    <div class="level2-lane-bar" aria-hidden="true"><span id="level3-progress-3"></span></div>
+                  </div>
+                </div>
+                <p class="level2-progress">PURE ELIXIRS COLLECTED: <strong id="level3-elixir-progress">0 / 3</strong></p>
+                <p class="level3-hint" id="level3-hint" aria-live="polite">Final challenge: 01:30 plaster, 66–76°C sweet spot, and rapid overlapping sentries!</p>
+                <div class="level1-completion" id="level3-completion" hidden>
+                  <p class="level1-congrats">Master Alchemist! All 3 chambers purified.</p>
+                  <dl class="level1-stats">
+                    <div><dt>RANK</dt><dd>MASTER</dd></div>
+                    <div><dt>ELIXIRS</dt><dd id="level3-final-elixirs">3</dd></div>
+                    <div><dt>SCORE</dt><dd id="level3-final-score">300</dd></div>
+                  </dl>
+                  <button class="level1-continue" id="restart-campaign" type="button">PLAY AGAIN (LEVEL 1)</button>
+                </div>
+              </div>
             </section>
 
             <section class="side-card satchel-card" aria-labelledby="satchel-title">

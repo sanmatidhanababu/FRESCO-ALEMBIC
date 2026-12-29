@@ -31,6 +31,7 @@ const stealth = {
 };
 const PLASTER_DRY_TIME = 180;
 const LEVEL2_PLASTER_DRY_TIME = 120;
+const LEVEL3_PLASTER_DRY_TIME = 90;
 let activePlasterDryTime = PLASTER_DRY_TIME;
 const plaster = {
   remaining: PLASTER_DRY_TIME,
@@ -40,6 +41,9 @@ const plaster = {
 const level2State = {
   leftDone: false,
   rightDone: false,
+  baselineCollected: 0
+};
+const level3State = {
   baselineCollected: 0
 };
 const networkNodes = [
@@ -1704,6 +1708,18 @@ const level2Completion = document.querySelector("#level2-completion");
 const level2FinalElixirs = document.querySelector("#level2-final-elixirs");
 const level2FinalScore = document.querySelector("#level2-final-score");
 const continueLevel3Button = document.querySelector("#continue-level3");
+const level3Guide = document.querySelector("#level3-guide");
+const level3Chambers = [
+  { el: document.querySelector("#level3-chamber-1"), status: document.querySelector("#level3-chamber-1-status"), bar: document.querySelector("#level3-progress-1") },
+  { el: document.querySelector("#level3-chamber-2"), status: document.querySelector("#level3-chamber-2-status"), bar: document.querySelector("#level3-progress-2") },
+  { el: document.querySelector("#level3-chamber-3"), status: document.querySelector("#level3-chamber-3-status"), bar: document.querySelector("#level3-progress-3") }
+];
+const level3ElixirProgress = document.querySelector("#level3-elixir-progress");
+const level3Hint = document.querySelector("#level3-hint");
+const level3Completion = document.querySelector("#level3-completion");
+const level3FinalElixirs = document.querySelector("#level3-final-elixirs");
+const level3FinalScore = document.querySelector("#level3-final-score");
+const restartCampaignButton = document.querySelector("#restart-campaign");
 const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
@@ -1782,6 +1798,14 @@ if (
   !(level2FinalElixirs instanceof HTMLElement) ||
   !(level2FinalScore instanceof HTMLElement) ||
   !(continueLevel3Button instanceof HTMLButtonElement) ||
+  !(level3Guide instanceof HTMLElement) ||
+  level3Chambers.some((c) => !(c.el instanceof HTMLElement) || !(c.status instanceof HTMLElement) || !(c.bar instanceof HTMLElement)) ||
+  !(level3ElixirProgress instanceof HTMLElement) ||
+  !(level3Hint instanceof HTMLElement) ||
+  !(level3Completion instanceof HTMLElement) ||
+  !(level3FinalElixirs instanceof HTMLElement) ||
+  !(level3FinalScore instanceof HTMLElement) ||
+  !(restartCampaignButton instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2520,8 +2544,19 @@ function applyLevel(levelId) {
   objectiveCopy.textContent = level.description;
   level1Guide.hidden = selectedLevelId !== "atelier";
   level2Guide.hidden = selectedLevelId !== "observatory";
-  activePlasterDryTime = selectedLevelId === "observatory" ? LEVEL2_PLASTER_DRY_TIME : PLASTER_DRY_TIME;
-  if (selectedLevelId === "observatory") {
+  level3Guide.hidden = selectedLevelId !== "garden";
+  if (selectedLevelId === "garden") {
+    activePlasterDryTime = LEVEL3_PLASTER_DRY_TIME;
+    sentries[0].minX = 140;
+    sentries[0].maxX = 500;
+    sentries[0].speed = 68;
+    sentries[1].minX = 460;
+    sentries[1].maxX = 820;
+    sentries[1].speed = 64;
+    level3State.baselineCollected = apparatus.pureCollected;
+    resetPlaster();
+  } else if (selectedLevelId === "observatory") {
+    activePlasterDryTime = LEVEL2_PLASTER_DRY_TIME;
     sentries[0].minX = 155;
     sentries[0].maxX = 420;
     sentries[0].speed = 58;
@@ -2533,6 +2568,7 @@ function applyLevel(levelId) {
     level2State.baselineCollected = apparatus.pureCollected;
     resetPlaster();
   } else {
+    activePlasterDryTime = PLASTER_DRY_TIME;
     sentries[0].minX = 165;
     sentries[0].maxX = 475;
     sentries[0].speed = 34;
@@ -2567,6 +2603,7 @@ function animateScene(timestamp) {
     updateApparatus(deltaTime);
     updateLevel1Guide();
     updateLevel2Guide();
+    updateLevel3Guide();
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
@@ -2929,6 +2966,61 @@ function updateLevel2Guide() {
 
 continueLevel3Button.addEventListener("click", () => {
   applyLevel("garden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+function updateLevel3Guide() {
+  if (selectedLevelId !== "garden") {
+    return;
+  }
+
+  const collected = Math.min(3, Math.max(0, apparatus.pureCollected - level3State.baselineCollected));
+  const singleHeater = apparatus.leftHeat !== apparatus.rightHeat;
+  const activeTemp = apparatus.leftHeat ? apparatus.leftTemperature : apparatus.rightTemperature;
+  const strictTempWarn = apparatus.powered && singleHeater && (activeTemp < 66 || activeTemp > 76);
+  const activePercent = Math.round(Math.min(100, apparatus.collectionProgress * 100));
+
+  level3Chambers.forEach((chamber, index) => {
+    if (index < collected) {
+      chamber.el.dataset.state = "done";
+      chamber.status.textContent = "PURE";
+      chamber.bar.style.width = "100%";
+    } else if (index === collected && apparatus.powered && singleHeater) {
+      chamber.el.dataset.state = "active";
+      chamber.status.textContent = "PURIFYING";
+      chamber.bar.style.width = `${activePercent}%`;
+    } else {
+      chamber.el.dataset.state = "idle";
+      chamber.status.textContent = "READY";
+      chamber.bar.style.width = "0%";
+    }
+  });
+
+  level3ElixirProgress.textContent = `${collected} / 3`;
+
+  if (collected >= 3) {
+    level3Hint.textContent = "Mastery achieved! All three connected chambers purified in time.";
+  } else if (plaster.expired) {
+    level3Hint.textContent = "The plaster hardened before all 3 chambers finished. Reset plaster to retry.";
+  } else if (apparatus.leftHeat && apparatus.rightHeat) {
+    level3Hint.textContent = "Warning: Keep only one heater active to preserve chamber purity!";
+  } else if (strictTempWarn) {
+    level3Hint.textContent = "Master temp check! Hold the strict 66–76°C sweet spot.";
+  } else if (collected > 0) {
+    level3Hint.textContent = `${3 - collected} chamber${3 - collected === 1 ? "" : "s"} remaining — stay quiet past sentries!`;
+  } else {
+    level3Hint.textContent = "Final challenge: 01:30 plaster, 66–76°C sweet spot, and rapid overlapping sentries!";
+  }
+
+  level3Completion.hidden = collected < 3;
+  if (collected >= 3) {
+    level3FinalElixirs.textContent = String(collected);
+    level3FinalScore.textContent = String(apparatus.score);
+  }
+}
+
+restartCampaignButton.addEventListener("click", () => {
+  applyLevel("atelier");
   resetPlaster();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -2937,3 +3029,4 @@ updateStealth(0);
 updatePlaster(0);
 updateLevel1Guide();
 updateLevel2Guide();
+updateLevel3Guide();
