@@ -12,204 +12,893 @@ if (!context) {
 
 const width = canvas.width;
 const height = canvas.height;
+const motes = [
+  [95, 186, 1.4, 0.2],
+  [159, 242, 2, 1.1],
+  [223, 166, 1.2, 2.5],
+  [326, 228, 1.5, 0.8],
+  [379, 177, 1.1, 2.1],
+  [601, 155, 1.7, 1.8],
+  [685, 215, 1.2, 0.4],
+  [764, 173, 1.8, 2.7],
+  [851, 239, 1.3, 1.4],
+  [441, 300, 1.4, 0.1],
+  [540, 296, 1.1, 2.9]
+];
 
-function drawWorkshop() {
+function domePath(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(201, 286);
+  ctx.quadraticCurveTo(212, 72, 480, 38);
+  ctx.quadraticCurveTo(748, 72, 759, 286);
+  ctx.closePath();
+}
+
+function drawWorkshop(time = 0) {
   const ctx = context;
-
   ctx.clearRect(0, 0, width, height);
 
-  const wall = ctx.createLinearGradient(0, 0, 0, height);
-  wall.addColorStop(0, "#263b3d");
-  wall.addColorStop(0.68, "#1d3032");
-  wall.addColorStop(1, "#172529");
+  const wall = ctx.createLinearGradient(0, 0, width, height);
+  wall.addColorStop(0, "#24304d");
+  wall.addColorStop(0.48, "#3b435c");
+  wall.addColorStop(1, "#20263d");
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, width, height);
 
-  const windowGlow = ctx.createRadialGradient(220, 105, 5, 220, 105, 300);
-  windowGlow.addColorStop(0, "rgba(227, 179, 111, 0.24)");
-  windowGlow.addColorStop(1, "rgba(227, 179, 111, 0)");
-  ctx.fillStyle = windowGlow;
-  ctx.fillRect(0, 0, width, height);
-
-  drawWindow(ctx);
+  drawDome(ctx);
+  drawWallArchitecture(ctx);
+  drawLightShafts(ctx);
+  drawScaffolding(ctx);
+  drawWallMosaics(ctx);
   drawShelves(ctx);
-  drawFloatingLights(ctx);
-  drawTable(ctx);
-  drawFlask(ctx);
+  drawWorkbench(ctx);
+  drawAlembic(ctx, 478, 383, time);
+  drawSideEquipment(ctx, time);
+  drawAmbientMotes(ctx, time);
+  drawVignette(ctx);
 }
 
-function drawWindow(ctx) {
-  ctx.fillStyle = "#18272b";
-  ctx.fillRect(91, 54, 264, 204);
-  ctx.fillStyle = "#526260";
-  ctx.fillRect(101, 64, 244, 184);
-
-  const dusk = ctx.createLinearGradient(0, 64, 0, 248);
-  dusk.addColorStop(0, "#70817b");
-  dusk.addColorStop(0.58, "#c29a69");
-  dusk.addColorStop(1, "#5d6862");
-  ctx.fillStyle = dusk;
-  ctx.fillRect(108, 71, 230, 170);
-
-  ctx.fillStyle = "rgba(48, 67, 65, 0.76)";
-  ctx.beginPath();
-  ctx.moveTo(108, 205);
-  ctx.lineTo(156, 152);
-  ctx.lineTo(190, 190);
-  ctx.lineTo(242, 130);
-  ctx.lineTo(338, 208);
-  ctx.lineTo(338, 241);
-  ctx.lineTo(108, 241);
+function drawDome(ctx) {
+  ctx.save();
+  domePath(ctx);
+  const fresco = ctx.createLinearGradient(0, 38, 0, 286);
+  fresco.addColorStop(0, "#6a7894");
+  fresco.addColorStop(0.42, "#405680");
+  fresco.addColorStop(0.76, "#8b665e");
+  fresco.addColorStop(1, "#d0a96b");
+  ctx.fillStyle = fresco;
   ctx.fill();
+  ctx.clip();
 
-  ctx.fillStyle = "#253638";
-  ctx.fillRect(217, 64, 7, 184);
-  ctx.fillRect(101, 151, 244, 7);
-  ctx.fillRect(91, 248, 264, 10);
+  const centerGlow = ctx.createRadialGradient(480, 158, 12, 480, 158, 220);
+  centerGlow.addColorStop(0, "rgba(227, 194, 124, 0.43)");
+  centerGlow.addColorStop(0.44, "rgba(191, 146, 96, 0.18)");
+  centerGlow.addColorStop(1, "rgba(32, 43, 74, 0.26)");
+  ctx.fillStyle = centerGlow;
+  ctx.fillRect(201, 38, 558, 248);
+
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 15; i += 1) {
+    const radiusX = 38 + i * 17;
+    const radiusY = 34 + i * 14;
+    ctx.beginPath();
+    ctx.ellipse(480, 277, radiusX, radiusY, 0, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = i % 3 === 0
+      ? "rgba(241, 205, 132, 0.38)"
+      : "rgba(224, 216, 192, 0.16)";
+    ctx.stroke();
+  }
+
+  for (let i = 0; i <= 12; i += 1) {
+    const angle = Math.PI + (Math.PI * i) / 12;
+    const x = 480 + Math.cos(angle) * 270;
+    const y = 277 + Math.sin(angle) * 240;
+    ctx.beginPath();
+    ctx.moveTo(480, 277);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = i % 3 === 0
+      ? "rgba(241, 205, 132, 0.36)"
+      : "rgba(224, 216, 192, 0.13)";
+    ctx.stroke();
+  }
+
+  drawFrescoFigures(ctx);
+  drawRosette(ctx, 480, 141, 45);
+  drawDomeStars(ctx);
+  ctx.restore();
+
+  domePath(ctx);
+  ctx.strokeStyle = "#d7b66e";
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  domePath(ctx);
+  ctx.strokeStyle = "rgba(255, 232, 177, 0.72)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  drawDomeMosaic(ctx);
+}
+
+function drawFrescoFigures(ctx) {
+  const figures = [
+    [352, 186, -0.5],
+    [608, 186, 0.5],
+    [309, 223, -0.28],
+    [651, 223, 0.28]
+  ];
+
+  figures.forEach(([x, y, angle], index) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = index % 2 === 0
+      ? "rgba(139, 72, 59, 0.66)"
+      : "rgba(54, 75, 116, 0.74)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 12, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-12, -3, 13, 5, -0.38, 0, Math.PI * 2);
+    ctx.ellipse(12, -3, 13, 5, 0.38, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(231, 201, 143, 0.48)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -23, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#d7b66e";
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawRosette(ctx, x, y, radius) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "rgba(167, 73, 57, 0.7)";
+  for (let i = 0; i < 12; i += 1) {
+    ctx.rotate(Math.PI / 6);
+    ctx.beginPath();
+    ctx.ellipse(0, -radius * 0.56, radius * 0.2, radius * 0.49, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.37, 0, Math.PI * 2);
+  ctx.fillStyle = "#e5c783";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.21, 0, Math.PI * 2);
+  ctx.fillStyle = "#344b7c";
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDomeStars(ctx) {
+  const stars = [
+    [408, 92, 4],
+    [550, 94, 3],
+    [382, 135, 2.5],
+    [578, 138, 2.5],
+    [447, 211, 3],
+    [514, 207, 3],
+    [480, 74, 2.5]
+  ];
+
+  stars.forEach(([x, y, radius], index) => {
+    drawStar(ctx, x, y, radius, index % 2 === 0 ? "#f1d38e" : "#f0ddbc");
+  });
+}
+
+function drawStar(ctx, x, y, radius, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const angle = (Math.PI * i) / 4;
+    const pointRadius = i % 2 === 0 ? radius : radius * 0.28;
+    const px = Math.cos(angle) * pointRadius;
+    const py = Math.sin(angle) * pointRadius;
+    if (i === 0) {
+      ctx.moveTo(px, py);
+    } else {
+      ctx.lineTo(px, py);
+    }
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDomeMosaic(ctx) {
+  const colors = ["#bb684e", "#d8b66a", "#4b6791", "#e4d4ad", "#7e5269"];
+  for (let i = 0; i < 40; i += 1) {
+    const angle = Math.PI + (Math.PI * i) / 39;
+    const x = 480 + Math.cos(angle) * 268;
+    const y = 276 + Math.sin(angle) * 238;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(-4.5, -3, 9, 6);
+    ctx.strokeStyle = "rgba(255, 235, 190, 0.74)";
+    ctx.lineWidth = 0.7;
+    ctx.strokeRect(-4.5, -3, 9, 6);
+    ctx.restore();
+  }
+}
+
+function drawWallArchitecture(ctx) {
+  const wallWash = ctx.createLinearGradient(0, 260, 0, 355);
+  wallWash.addColorStop(0, "rgba(201, 161, 104, 0.15)");
+  wallWash.addColorStop(1, "rgba(28, 35, 54, 0)");
+  ctx.fillStyle = wallWash;
+  ctx.fillRect(0, 270, width, 90);
+
+  [33, 174, 786, 927].forEach((x, index) => drawColumn(ctx, x, index % 2 === 0));
+
+  ctx.fillStyle = "rgba(19, 25, 40, 0.42)";
+  ctx.fillRect(0, 285, 960, 24);
+  ctx.fillStyle = "#c3a25f";
+  ctx.fillRect(0, 284, 960, 2);
+  ctx.fillStyle = "rgba(242, 216, 160, 0.55)";
+  ctx.fillRect(0, 307, 960, 1);
+}
+
+function drawColumn(ctx, x, fluted) {
+  const column = ctx.createLinearGradient(x, 0, x + 34, 0);
+  column.addColorStop(0, "#5d5360");
+  column.addColorStop(0.3, "#c0a87c");
+  column.addColorStop(0.53, "#e1cfaa");
+  column.addColorStop(1, "#655969");
+  ctx.fillStyle = column;
+  ctx.fillRect(x, 77, 34, 290);
+
+  if (fluted) {
+    ctx.strokeStyle = "rgba(63, 56, 69, 0.34)";
+    ctx.lineWidth = 1;
+    [x + 8, x + 17, x + 26].forEach((fluteX) => {
+      ctx.beginPath();
+      ctx.moveTo(fluteX, 91);
+      ctx.lineTo(fluteX, 356);
+      ctx.stroke();
+    });
+  }
+
+  ctx.fillStyle = "#dfc786";
+  ctx.fillRect(x - 6, 70, 46, 10);
+  ctx.fillRect(x - 8, 355, 50, 12);
+  ctx.fillStyle = "rgba(90, 60, 57, 0.55)";
+  ctx.fillRect(x - 8, 366, 50, 5);
+  drawRosette(ctx, x + 17, 84, 8);
+}
+
+function drawLightShafts(ctx) {
+  const glow = ctx.createRadialGradient(480, 275, 15, 480, 275, 340);
+  glow.addColorStop(0, "rgba(246, 202, 119, 0.22)");
+  glow.addColorStop(0.55, "rgba(229, 181, 112, 0.08)");
+  glow.addColorStop(1, "rgba(229, 181, 112, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(140, 80, 680, 370);
+
+  ctx.save();
+  ctx.globalAlpha = 0.075;
+  ctx.fillStyle = "#f0d08a";
+  ctx.beginPath();
+  ctx.moveTo(432, 218);
+  ctx.lineTo(468, 218);
+  ctx.lineTo(366, 388);
+  ctx.lineTo(287, 388);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(508, 218);
+  ctx.lineTo(535, 218);
+  ctx.lineTo(696, 388);
+  ctx.lineTo(622, 388);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawScaffolding(ctx) {
+  const posts = [214, 270, 326, 382, 438, 494, 550, 606, 662, 718, 774];
+  const deckLevels = [150, 206, 262, 318];
+
+  ctx.save();
+  ctx.lineCap = "square";
+  posts.forEach((x, index) => {
+    const domeHeight = 45 + ((x - 480) / 276) ** 2 * 231;
+    const top = Math.max(66, domeHeight);
+
+    ctx.strokeStyle = "rgba(34, 27, 28, 0.72)";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, top);
+    ctx.lineTo(x + 3, 337);
+    ctx.stroke();
+
+    ctx.strokeStyle = index % 2 === 0 ? "#80583f" : "#986c48";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, 337);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(232, 190, 119, 0.58)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 1, top + 5);
+    ctx.lineTo(x - 1, 333);
+    ctx.stroke();
+  });
+
+  deckLevels.forEach((y, levelIndex) => {
+    ctx.strokeStyle = "rgba(32, 25, 27, 0.7)";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(196, y + 3);
+    ctx.lineTo(786, y + 3);
+    ctx.stroke();
+
+    ctx.strokeStyle = levelIndex % 2 === 0 ? "#9a7049" : "#7c563e";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(196, y);
+    ctx.lineTo(786, y);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(237, 196, 126, 0.6)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(198, y - 2);
+    ctx.lineTo(784, y - 2);
+    ctx.stroke();
+  });
+
+  for (let i = 0; i < posts.length - 1; i += 1) {
+    const x = posts[i];
+    const nextX = posts[i + 1];
+    const low = deckLevels[2];
+    const high = deckLevels[1];
+    ctx.strokeStyle = "rgba(110, 73, 49, 0.9)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (i % 2 === 0) {
+      ctx.moveTo(x, low);
+      ctx.lineTo(nextX, high);
+    } else {
+      ctx.moveTo(x, high);
+      ctx.lineTo(nextX, low);
+    }
+    ctx.stroke();
+  }
+
+  drawScaffoldPlanks(ctx, 240, 148, 180);
+  drawScaffoldPlanks(ctx, 540, 204, 190);
+  drawScaffoldLadders(ctx, 301, 207, 72);
+  drawScaffoldLadders(ctx, 636, 151, 87);
+  ctx.restore();
+}
+
+function drawScaffoldPlanks(ctx, x, y, plankWidth) {
+  const plank = ctx.createLinearGradient(0, y - 5, 0, y + 7);
+  plank.addColorStop(0, "#d0a36b");
+  plank.addColorStop(0.48, "#80553b");
+  plank.addColorStop(1, "#4b3935");
+  ctx.fillStyle = plank;
+  ctx.fillRect(x, y - 5, plankWidth, 12);
+  ctx.strokeStyle = "rgba(245, 207, 145, 0.5)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y - 5, plankWidth, 12);
+  [x + 14, x + plankWidth - 14].forEach((nailX) => {
+    ctx.beginPath();
+    ctx.arc(nailX, y, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#d9bd81";
+    ctx.fill();
+  });
+}
+
+function drawScaffoldLadders(ctx, x, y, ladderHeight) {
+  ctx.strokeStyle = "#80583f";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 29, y + ladderHeight);
+  ctx.moveTo(x + 17, y);
+  ctx.lineTo(x + 46, y + ladderHeight);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(230, 190, 126, 0.7)";
+  ctx.lineWidth = 2;
+  for (let rung = 1; rung < 5; rung += 1) {
+    const rungY = y + (ladderHeight * rung) / 5;
+    const rungX = x + (29 * rung) / 5;
+    ctx.beginPath();
+    ctx.moveTo(rungX, rungY);
+    ctx.lineTo(rungX + 17, rungY);
+    ctx.stroke();
+  }
+}
+
+function drawWallMosaics(ctx) {
+  drawMosaicBand(ctx, 0, 312, 960, 13);
+  drawMosaicBand(ctx, 0, 328, 960, 9, true);
+}
+
+function drawMosaicBand(ctx, x, y, bandWidth, tileSize, alternate = false) {
+  const colors = ["#b95f4a", "#d4b66f", "#485f8c", "#e1d1aa", "#745065"];
+  ctx.fillStyle = "rgba(29, 34, 50, 0.78)";
+  ctx.fillRect(x, y - 2, bandWidth, tileSize + 4);
+  ctx.fillStyle = "#cfad67";
+  ctx.fillRect(x, y - 2, bandWidth, 1);
+  ctx.fillRect(x, y + tileSize + 1, bandWidth, 1);
+
+  const spacing = tileSize * 1.25;
+  for (let tileX = x + 6; tileX < x + bandWidth - 4; tileX += spacing) {
+    ctx.save();
+    ctx.translate(tileX, y + tileSize / 2);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = colors[Math.floor((tileX - x) / spacing) % colors.length];
+    const size = alternate ? tileSize * 0.47 : tileSize * 0.63;
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.strokeStyle = "rgba(249, 227, 178, 0.7)";
+    ctx.lineWidth = 0.6;
+    ctx.strokeRect(-size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
 }
 
 function drawShelves(ctx) {
-  ctx.fillStyle = "rgba(16, 24, 26, 0.42)";
-  ctx.fillRect(568, 97, 293, 13);
-  ctx.fillRect(618, 195, 243, 12);
-  ctx.fillRect(588, 110, 8, 86);
-  ctx.fillRect(829, 110, 8, 85);
-
-  drawJar(ctx, 606, 66, 34, 31, "#9a8060");
-  drawJar(ctx, 658, 76, 24, 21, "#769085");
-  drawJar(ctx, 708, 52, 31, 45, "#a97853");
-  drawJar(ctx, 768, 70, 25, 27, "#6e8e88");
-  drawJar(ctx, 802, 79, 18, 18, "#b39468");
-  drawJar(ctx, 643, 165, 30, 29, "#a17a54");
-  drawJar(ctx, 702, 153, 24, 41, "#67847a");
-  drawJar(ctx, 752, 168, 35, 26, "#9a7659");
+  drawShelf(ctx, 46, 210, 132, false);
+  drawShelf(ctx, 782, 208, 132, true);
 }
 
-function drawJar(ctx, x, y, jarWidth, jarHeight, color) {
-  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
-  ctx.fillRect(x + 3, y + jarHeight - 2, jarWidth, 5);
-  ctx.fillStyle = color;
+function drawShelf(ctx, x, y, shelfWidth, mirrored) {
+  ctx.save();
+  if (mirrored) {
+    ctx.translate(x * 2 + shelfWidth, 0);
+    ctx.scale(-1, 1);
+  }
+
+  ctx.fillStyle = "rgba(19, 23, 36, 0.55)";
+  ctx.fillRect(x + 8, y + 6, shelfWidth, 72);
+  ctx.fillStyle = "#604538";
+  ctx.fillRect(x, y + 45, shelfWidth + 12, 8);
+  ctx.fillStyle = "#c1a06a";
+  ctx.fillRect(x, y + 44, shelfWidth + 12, 2);
+  ctx.fillStyle = "#72513d";
+  ctx.fillRect(x + 12, y + 52, 7, 47);
+  ctx.fillRect(x + shelfWidth - 4, y + 52, 7, 47);
+
+  drawCeramicJar(ctx, x + 12, y + 18, 23, 28, "#9a6651");
+  drawCeramicJar(ctx, x + 46, y + 25, 20, 21, "#668079");
+  drawCeramicJar(ctx, x + 81, y + 11, 27, 35, "#aa8051");
+  drawSmallBottle(ctx, x + 114, y + 25, 15, 22, "#718da0");
+  drawRosette(ctx, x + 65, y + 48, 7);
+  ctx.restore();
+}
+
+function drawCeramicJar(ctx, x, y, jarWidth, jarHeight, color) {
+  const glaze = ctx.createLinearGradient(x, y, x + jarWidth, y);
+  glaze.addColorStop(0, "rgba(35, 34, 44, 0.72)");
+  glaze.addColorStop(0.28, color);
+  glaze.addColorStop(0.72, color);
+  glaze.addColorStop(1, "rgba(35, 34, 44, 0.72)");
+  ctx.fillStyle = glaze;
   ctx.beginPath();
-  ctx.roundRect(x, y + 5, jarWidth, jarHeight - 5, [3, 3, 5, 5]);
+  ctx.moveTo(x + jarWidth * 0.24, y + 7);
+  ctx.lineTo(x + jarWidth * 0.76, y + 7);
+  ctx.lineTo(x + jarWidth * 0.83, y + jarHeight * 0.35);
+  ctx.quadraticCurveTo(x + jarWidth, y + jarHeight * 0.82, x + jarWidth * 0.72, y + jarHeight);
+  ctx.lineTo(x + jarWidth * 0.28, y + jarHeight);
+  ctx.quadraticCurveTo(x, y + jarHeight * 0.82, x + jarWidth * 0.17, y + jarHeight * 0.35);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "rgba(236, 214, 167, 0.45)";
-  ctx.fillRect(x + 4, y, jarWidth - 8, 7);
-  ctx.fillStyle = "rgba(255, 232, 183, 0.22)";
-  ctx.fillRect(x + 5, y + 11, 3, Math.max(6, jarHeight - 20));
+  ctx.fillStyle = "#d7bc7a";
+  ctx.fillRect(x + jarWidth * 0.2, y + 4, jarWidth * 0.6, 4);
+  ctx.fillStyle = "rgba(255, 235, 195, 0.36)";
+  ctx.fillRect(x + jarWidth * 0.28, y + 12, 2, jarHeight * 0.52);
 }
 
-function drawFloatingLights(ctx) {
-  const motes = [
-    [408, 103, 2.1],
-    [489, 163, 1.4],
-    [526, 72, 1.7],
-    [431, 225, 1.5],
-    [553, 250, 1.9],
-    [389, 179, 1.1],
-    [580, 130, 1.2]
+function drawSmallBottle(ctx, x, baseY, bottleWidth, bottleHeight, liquidColor) {
+  const neck = bottleWidth * 0.28;
+  const top = baseY - bottleHeight;
+  const bodyTop = top + bottleHeight * 0.28;
+  ctx.beginPath();
+  ctx.moveTo(x + bottleWidth / 2 - neck / 2, top);
+  ctx.lineTo(x + bottleWidth / 2 + neck / 2, top);
+  ctx.lineTo(x + bottleWidth / 2 + neck / 2, bodyTop);
+  ctx.quadraticCurveTo(x + bottleWidth, bodyTop + 2, x + bottleWidth, baseY - 4);
+  ctx.quadraticCurveTo(x + bottleWidth, baseY, x + bottleWidth * 0.78, baseY);
+  ctx.lineTo(x + bottleWidth * 0.22, baseY);
+  ctx.quadraticCurveTo(x, baseY, x, baseY - 4);
+  ctx.quadraticCurveTo(x, bodyTop + 2, x + bottleWidth / 2 - neck / 2, bodyTop);
+  ctx.closePath();
+  const glass = ctx.createLinearGradient(x, 0, x + bottleWidth, 0);
+  glass.addColorStop(0, "rgba(202, 227, 216, 0.22)");
+  glass.addColorStop(0.5, "rgba(219, 237, 215, 0.72)");
+  glass.addColorStop(1, "rgba(202, 227, 216, 0.24)");
+  ctx.fillStyle = glass;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(244, 232, 196, 0.8)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = liquidColor;
+  ctx.globalAlpha = 0.65;
+  ctx.fillRect(x + 2, baseY - bottleHeight * 0.32, bottleWidth - 4, bottleHeight * 0.3);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#d4b775";
+  ctx.fillRect(x + bottleWidth / 2 - neck / 2 - 2, top - 2, neck + 4, 3);
+}
+
+function drawWorkbench(ctx) {
+  ctx.fillStyle = "rgba(20, 21, 31, 0.45)";
+  ctx.beginPath();
+  ctx.ellipse(480, 426, 490, 75, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const apron = ctx.createLinearGradient(0, 386, 0, height);
+  apron.addColorStop(0, "#75523d");
+  apron.addColorStop(0.14, "#563e35");
+  apron.addColorStop(1, "#302a30");
+  ctx.fillStyle = apron;
+  ctx.beginPath();
+  ctx.moveTo(0, 382);
+  ctx.lineTo(960, 368);
+  ctx.lineTo(960, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  ctx.fill();
+
+  const top = ctx.createLinearGradient(0, 350, 0, 410);
+  top.addColorStop(0, "#c39a60");
+  top.addColorStop(0.2, "#896344");
+  top.addColorStop(1, "#573e32");
+  ctx.fillStyle = top;
+  ctx.beginPath();
+  ctx.moveTo(0, 356);
+  ctx.lineTo(960, 348);
+  ctx.lineTo(960, 391);
+  ctx.lineTo(0, 402);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(238, 202, 133, 0.68)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 359);
+  ctx.lineTo(960, 351);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(34, 27, 26, 0.3)";
+  ctx.lineWidth = 1;
+  [371, 380, 390].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(240, y - 7, 645, y + 8, 960, y - 9);
+    ctx.stroke();
+  });
+
+  drawMosaicBand(ctx, 20, 422, 920, 13, true);
+  ctx.fillStyle = "rgba(221, 185, 118, 0.58)";
+  ctx.fillRect(0, 410, width, 2);
+}
+
+function drawAlembic(ctx, x, baseY, time) {
+  const glowStrength = 0.18 + Math.sin(time * 2.2) * 0.035;
+  const aura = ctx.createRadialGradient(x, baseY - 91, 4, x, baseY - 91, 172);
+  aura.addColorStop(0, `rgba(247, 183, 89, ${glowStrength})`);
+  aura.addColorStop(1, "rgba(247, 183, 89, 0)");
+  ctx.fillStyle = aura;
+  ctx.fillRect(x - 175, baseY - 255, 350, 330);
+
+  drawAlembicStand(ctx, x, baseY);
+  drawRoundFlask(ctx, x, baseY, 1.08, "#d99643", time);
+  drawCopperHelmet(ctx, x, baseY - 119);
+  drawCondenser(ctx, x + 22, baseY - 129, time);
+  drawSmallBottle(ctx, x + 122, baseY - 1, 30, 51, "#d39547");
+  drawBurner(ctx, x, baseY - 2, time);
+}
+
+function drawAlembicStand(ctx, x, baseY) {
+  ctx.fillStyle = "#342b2c";
+  ctx.fillRect(x - 58, baseY - 7, 116, 9);
+  const brass = ctx.createLinearGradient(x - 60, 0, x + 60, 0);
+  brass.addColorStop(0, "#755735");
+  brass.addColorStop(0.5, "#e0c276");
+  brass.addColorStop(1, "#745536");
+  ctx.fillStyle = brass;
+  ctx.fillRect(x - 63, baseY - 2, 126, 5);
+
+  ctx.strokeStyle = "#c5a45f";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x - 42, baseY - 3);
+  ctx.lineTo(x - 22, baseY - 36);
+  ctx.moveTo(x + 42, baseY - 3);
+  ctx.lineTo(x + 22, baseY - 36);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#dfc176";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(x, baseY - 40, 49, 10, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#48382d";
+  ctx.fillRect(x - 49, baseY - 40, 98, 3);
+
+  ctx.strokeStyle = "rgba(240, 211, 143, 0.62)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - 52, baseY - 17);
+  ctx.lineTo(x - 30, baseY - 17);
+  ctx.moveTo(x + 30, baseY - 17);
+  ctx.lineTo(x + 52, baseY - 17);
+  ctx.stroke();
+}
+
+function drawRoundFlask(ctx, x, baseY, scale, liquidColor, time) {
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+
+  ctx.beginPath();
+  ctx.moveTo(-9, -112);
+  ctx.lineTo(-9, -68);
+  ctx.bezierCurveTo(-41, -53, -53, -33, -47, -17);
+  ctx.bezierCurveTo(-41, 2, -18, 7, 0, 7);
+  ctx.bezierCurveTo(18, 7, 41, 2, 47, -17);
+  ctx.bezierCurveTo(53, -33, 41, -53, 9, -68);
+  ctx.lineTo(9, -112);
+  ctx.closePath();
+
+  const glass = ctx.createLinearGradient(-48, 0, 48, 0);
+  glass.addColorStop(0, "rgba(150, 205, 191, 0.26)");
+  glass.addColorStop(0.2, "rgba(225, 242, 220, 0.76)");
+  glass.addColorStop(0.48, "rgba(160, 201, 193, 0.3)");
+  glass.addColorStop(0.8, "rgba(239, 242, 210, 0.66)");
+  glass.addColorStop(1, "rgba(123, 179, 175, 0.3)");
+  ctx.fillStyle = glass;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(247, 233, 195, 0.9)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.clip();
+  const liquidTop = -24 + Math.sin(time * 2.4) * 2;
+  const liquid = ctx.createLinearGradient(0, liquidTop, 0, 8);
+  liquid.addColorStop(0, "rgba(249, 199, 98, 0.72)");
+  liquid.addColorStop(1, liquidColor);
+  ctx.fillStyle = liquid;
+  ctx.beginPath();
+  ctx.moveTo(-52, liquidTop);
+  ctx.quadraticCurveTo(0, liquidTop - 4, 52, liquidTop);
+  ctx.lineTo(52, 10);
+  ctx.lineTo(-52, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 3; i += 1) {
+    const bubbleY = -5 - ((time * 20 + i * 21) % 45);
+    const bubbleX = Math.sin(time * 1.8 + i * 2) * (8 + i * 6);
+    ctx.beginPath();
+    ctx.arc(bubbleX, bubbleY, 1.8 + (i % 2), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 236, 174, 0.84)";
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = "rgba(255, 255, 224, 0.72)";
+  ctx.fillRect(-5, -110, 2, 36);
+  ctx.fillStyle = "#d4b36e";
+  ctx.fillRect(-12, -115, 24, 5);
+  ctx.fillStyle = "rgba(255, 236, 181, 0.72)";
+  ctx.fillRect(-9, -114, 18, 1);
+  ctx.restore();
+}
+
+function drawCopperHelmet(ctx, x, y) {
+  const copper = ctx.createLinearGradient(x - 30, y, x + 30, y);
+  copper.addColorStop(0, "#70453a");
+  copper.addColorStop(0.3, "#c08750");
+  copper.addColorStop(0.52, "#e1ba71");
+  copper.addColorStop(1, "#70453a");
+
+  ctx.beginPath();
+  ctx.moveTo(x - 27, y + 12);
+  ctx.quadraticCurveTo(x - 27, y - 12, x, y - 24);
+  ctx.quadraticCurveTo(x + 27, y - 12, x + 27, y + 12);
+  ctx.closePath();
+  ctx.fillStyle = copper;
+  ctx.fill();
+  ctx.strokeStyle = "#f0d28e";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#68463b";
+  ctx.fillRect(x - 30, y + 10, 60, 7);
+  ctx.fillStyle = "#eccb7e";
+  ctx.fillRect(x - 31, y + 9, 62, 3);
+  ctx.beginPath();
+  ctx.arc(x, y - 7, 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#f5dd9d";
+  ctx.fill();
+}
+
+function drawCondenser(ctx, x, y, time) {
+  const pipe = ctx.createLinearGradient(x, y, x + 105, y);
+  pipe.addColorStop(0, "#84543c");
+  pipe.addColorStop(0.46, "#e0ba72");
+  pipe.addColorStop(0.7, "#a16a45");
+  pipe.addColorStop(1, "#eccd88");
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(40, 31, 31, 0.72)";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x + 30, y - 17, x + 55, y - 14, x + 68, y + 2);
+  ctx.lineTo(x + 68, y + 65);
+  ctx.stroke();
+
+  ctx.strokeStyle = pipe;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x + 30, y - 17, x + 55, y - 14, x + 68, y + 2);
+  ctx.lineTo(x + 68, y + 65);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(235, 204, 129, 0.82)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x + 1, y - 2);
+  ctx.bezierCurveTo(x + 30, y - 19, x + 53, y - 15, x + 66, y + 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#bd8853";
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 5; i += 1) {
+    const coilY = y + 14 + i * 9;
+    ctx.beginPath();
+    ctx.ellipse(x + 68, coilY, 9 + Math.sin(time * 2 + i) * 0.4, 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#e3c27b";
+  ctx.fillRect(x + 59, y + 62, 18, 4);
+}
+
+function drawBurner(ctx, x, y, time) {
+  ctx.fillStyle = "#55403a";
+  ctx.beginPath();
+  ctx.ellipse(x, y, 31, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#bd8953";
+  ctx.fillRect(x - 23, y - 12, 46, 10);
+  ctx.fillStyle = "#e3c077";
+  ctx.fillRect(x - 25, y - 13, 50, 3);
+
+  const flameHeight = 12 + Math.sin(time * 8) * 2;
+  const flame = ctx.createLinearGradient(0, y - flameHeight, 0, y);
+  flame.addColorStop(0, "rgba(255, 236, 153, 0.88)");
+  flame.addColorStop(1, "rgba(227, 99, 46, 0.05)");
+  ctx.fillStyle = flame;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y - 11);
+  ctx.quadraticCurveTo(x - 13, y - flameHeight, x, y - flameHeight - 4);
+  ctx.quadraticCurveTo(x + 12, y - flameHeight, x + 7, y - 11);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSideEquipment(ctx, time) {
+  drawRoundFlask(ctx, 304, 359, 0.58, "#769c73", time + 1.4);
+  drawSmallBottle(ctx, 370, 356, 21, 38, "#b94f46");
+  drawMortar(ctx, 145, 365);
+  drawBooks(ctx, 756, 358);
+  drawCandle(ctx, 875, 356, time);
+}
+
+function drawMortar(ctx, x, y) {
+  ctx.fillStyle = "#66606a";
+  ctx.beginPath();
+  ctx.moveTo(x - 27, y - 25);
+  ctx.quadraticCurveTo(x - 32, y + 2, x - 17, y + 6);
+  ctx.lineTo(x + 17, y + 6);
+  ctx.quadraticCurveTo(x + 32, y + 2, x + 27, y - 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#d2bd8c";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#887e75";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 23, 27, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#313242";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 23, 19, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x + 9, y - 51);
+  ctx.rotate(0.38);
+  ctx.fillStyle = "#d4bb80";
+  ctx.beginPath();
+  ctx.roundRect(-4, -4, 8, 42, 4);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBooks(ctx, x, y) {
+  const books = [
+    { x: 0, y: -18, width: 61, color: "#873f3d", angle: -0.05 },
+    { x: 8, y: -34, width: 55, color: "#345276", angle: 0.04 },
+    { x: 1, y: -49, width: 65, color: "#8d6948", angle: -0.02 }
   ];
 
-  motes.forEach(([x, y, radius]) => {
+  books.forEach((book) => {
+    ctx.save();
+    ctx.translate(x + book.x, y + book.y);
+    ctx.rotate(book.angle);
+    ctx.fillStyle = "#302b32";
+    ctx.fillRect(-book.width / 2 + 2, 3, book.width, 12);
+    ctx.fillStyle = book.color;
+    ctx.fillRect(-book.width / 2, -8, book.width, 12);
+    ctx.strokeStyle = "#d4b675";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-book.width / 2 + 3, -6, book.width - 6, 8);
+    ctx.fillStyle = "#d8c18b";
+    ctx.fillRect(-book.width / 2 + 7, -5, 2, 7);
+    ctx.restore();
+  });
+}
+
+function drawCandle(ctx, x, baseY, time) {
+  ctx.fillStyle = "#c7b282";
+  ctx.fillRect(x - 7, baseY - 44, 14, 44);
+  ctx.fillStyle = "rgba(255, 238, 194, 0.75)";
+  ctx.fillRect(x - 4, baseY - 41, 2, 32);
+  ctx.fillStyle = "#8b6848";
+  ctx.fillRect(x - 13, baseY - 3, 26, 6);
+  ctx.beginPath();
+  ctx.ellipse(x, baseY - 3, 16, 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#d1b16c";
+  ctx.fill();
+
+  const flame = 7 + Math.sin(time * 7 + 2) * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, baseY - 44);
+  ctx.quadraticCurveTo(x - 7, baseY - 44 - flame, x, baseY - 47 - flame);
+  ctx.quadraticCurveTo(x + 7, baseY - 44 - flame, x + 4, baseY - 44);
+  ctx.closePath();
+  ctx.fillStyle = "#f2bd69";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, baseY - 44 - flame / 2, 2, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff0b2";
+  ctx.fill();
+}
+
+function drawAmbientMotes(ctx, time) {
+  motes.forEach(([baseX, baseY, radius, phase]) => {
+    const x = baseX + Math.sin(time * 0.35 + phase) * 7;
+    const y = baseY + Math.cos(time * 0.5 + phase) * 8;
+    const alpha = 0.32 + (Math.sin(time * 2 + phase) + 1) * 0.22;
     ctx.beginPath();
-    ctx.fillStyle = "rgba(245, 204, 131, 0.67)";
-    ctx.shadowColor = "rgba(245, 204, 131, 0.7)";
-    ctx.shadowBlur = 12;
     ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 221, 148, ${alpha})`;
+    ctx.shadowColor = "rgba(255, 197, 108, 0.85)";
+    ctx.shadowBlur = 10;
     ctx.fill();
   });
   ctx.shadowBlur = 0;
 }
 
-function drawTable(ctx) {
-  ctx.fillStyle = "#302a25";
-  ctx.beginPath();
-  ctx.moveTo(0, 355);
-  ctx.lineTo(width, 319);
-  ctx.lineTo(width, height);
-  ctx.lineTo(0, height);
-  ctx.closePath();
-  ctx.fill();
-
-  const tabletop = ctx.createLinearGradient(0, 326, 0, 540);
-  tabletop.addColorStop(0, "#806447");
-  tabletop.addColorStop(0.12, "#684f3b");
-  tabletop.addColorStop(1, "#302b28");
-  ctx.fillStyle = tabletop;
-  ctx.fillRect(0, 337, width, 203);
-
-  ctx.strokeStyle = "rgba(224, 181, 123, 0.15)";
-  ctx.lineWidth = 2;
-  [367, 401, 447, 493].forEach((y, index) => {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.bezierCurveTo(230, y - 12 + index * 2, 605, y + 12, width, y - 15);
-    ctx.stroke();
-  });
-
-  ctx.fillStyle = "rgba(14, 17, 18, 0.24)";
-  ctx.fillRect(0, 337, width, 8);
-}
-
-function drawFlask(ctx) {
-  const glow = ctx.createRadialGradient(477, 356, 5, 477, 356, 126);
-  glow.addColorStop(0, "rgba(237, 174, 88, 0.3)");
-  glow.addColorStop(1, "rgba(237, 174, 88, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(337, 218, 280, 276);
-
-  ctx.fillStyle = "rgba(17, 20, 20, 0.43)";
-  ctx.beginPath();
-  ctx.ellipse(477, 452, 81, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.save();
-  ctx.translate(477, 0);
-  ctx.fillStyle = "rgba(198, 222, 193, 0.75)";
-  ctx.strokeStyle = "rgba(232, 222, 188, 0.8)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-20, 269);
-  ctx.lineTo(-16, 324);
-  ctx.bezierCurveTo(-16, 340, -59, 359, -65, 390);
-  ctx.bezierCurveTo(-72, 426, -50, 445, 0, 446);
-  ctx.bezierCurveTo(50, 445, 72, 426, 65, 390);
-  ctx.bezierCurveTo(59, 359, 16, 340, 16, 324);
-  ctx.lineTo(20, 269);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.globalCompositeOperation = "source-atop";
-  const liquid = ctx.createLinearGradient(0, 376, 0, 446);
-  liquid.addColorStop(0, "rgba(231, 166, 73, 0.6)");
-  liquid.addColorStop(1, "rgba(197, 113, 48, 0.87)");
-  ctx.fillStyle = liquid;
-  ctx.beginPath();
-  ctx.moveTo(-70, 390);
-  ctx.quadraticCurveTo(0, 379, 70, 390);
-  ctx.lineTo(70, 458);
-  ctx.lineTo(-70, 458);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalCompositeOperation = "source-over";
-
-  ctx.fillStyle = "#b18b55";
-  ctx.fillRect(-19, 260, 38, 12);
-  ctx.fillStyle = "rgba(248, 221, 160, 0.72)";
-  ctx.fillRect(-14, 262, 28, 4);
-
-  ctx.strokeStyle = "rgba(255, 247, 218, 0.72)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(-44, 380);
-  ctx.bezierCurveTo(-37, 366, -26, 361, -17, 357);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(255, 218, 135, 0.75)";
-  ctx.beginPath();
-  ctx.arc(1, 402, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+function drawVignette(ctx) {
+  const shade = ctx.createRadialGradient(480, 254, 130, 480, 254, 620);
+  shade.addColorStop(0, "rgba(15, 19, 33, 0)");
+  shade.addColorStop(0.72, "rgba(15, 19, 33, 0.08)");
+  shade.addColorStop(1, "rgba(10, 13, 25, 0.58)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, width, height);
 }
 
 drawWorkshop();
@@ -231,6 +920,7 @@ const levelDialog = document.querySelector("#level-dialog");
 const levelAnnouncement = document.querySelector("#level-announcement");
 const confirmLevelButton = document.querySelector("#confirm-level");
 const levelButtons = [...document.querySelectorAll("[data-level]")];
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 if (
   !(titleScreen instanceof HTMLElement) ||
@@ -286,6 +976,8 @@ const levels = {
 
 let selectedLevelId = "atelier";
 let pendingLevelId = selectedLevelId;
+let sceneAnimationFrame = 0;
+let lastFrameAt = 0;
 
 function applyLevel(levelId) {
   const level = levels[levelId];
@@ -314,6 +1006,39 @@ function renderPendingLevel() {
   });
 }
 
+function animateScene(timestamp) {
+  if (gameScreen.hidden || document.hidden || motionPreference.matches) {
+    sceneAnimationFrame = 0;
+    return;
+  }
+
+  if (timestamp - lastFrameAt >= 1000 / 30) {
+    drawWorkshop(timestamp / 1000);
+    lastFrameAt = timestamp;
+  }
+
+  sceneAnimationFrame = window.requestAnimationFrame(animateScene);
+}
+
+function startSceneAnimation() {
+  window.cancelAnimationFrame(sceneAnimationFrame);
+  sceneAnimationFrame = 0;
+  lastFrameAt = 0;
+
+  if (motionPreference.matches || gameScreen.hidden || document.hidden) {
+    drawWorkshop(0);
+    return;
+  }
+
+  sceneAnimationFrame = window.requestAnimationFrame(animateScene);
+}
+
+function stopSceneAnimation() {
+  window.cancelAnimationFrame(sceneAnimationFrame);
+  sceneAnimationFrame = 0;
+  drawWorkshop(0);
+}
+
 function openDialog(dialogId) {
   const dialog = document.getElementById(dialogId);
 
@@ -335,6 +1060,7 @@ function openDialog(dialogId) {
 }
 
 function showTitleScreen() {
+  stopSceneAnimation();
   gameScreen.hidden = true;
   titleScreen.hidden = false;
   appStatus.textContent = `CHAPTER ${levels[selectedLevelId].number}`;
@@ -347,6 +1073,7 @@ startButton.addEventListener("click", () => {
   gameScreen.hidden = false;
   appStatus.textContent = `CHAPTER ${levels[selectedLevelId].number}`;
   gameTitle.focus();
+  startSceneAnimation();
 });
 
 returnButton.addEventListener("click", showTitleScreen);
@@ -415,5 +1142,16 @@ levelDialog.addEventListener("close", () => {
   pendingLevelId = selectedLevelId;
   renderPendingLevel();
 });
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    window.cancelAnimationFrame(sceneAnimationFrame);
+    sceneAnimationFrame = 0;
+  } else if (!gameScreen.hidden) {
+    startSceneAnimation();
+  }
+});
+
+motionPreference.addEventListener("change", startSceneAnimation);
 
 applyLevel(selectedLevelId);
