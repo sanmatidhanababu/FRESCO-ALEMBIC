@@ -1725,6 +1725,18 @@ const level3Completion = document.querySelector("#level3-completion");
 const level3FinalElixirs = document.querySelector("#level3-final-elixirs");
 const level3FinalScore = document.querySelector("#level3-final-score");
 const restartCampaignButton = document.querySelector("#restart-campaign");
+const hudLevel = document.querySelector("#hud-level");
+const hudScore = document.querySelector("#hud-score");
+const hudTimer = document.querySelector("#hud-timer");
+const hudTempLeftVal = document.querySelector("#hud-temp-left-val");
+const hudTempLeftFill = document.querySelector("#hud-temp-left-fill");
+const hudTempRightVal = document.querySelector("#hud-temp-right-val");
+const hudTempRightFill = document.querySelector("#hud-temp-right-fill");
+const hudPurityVal = document.querySelector("#hud-purity-val");
+const hudPurityFill = document.querySelector("#hud-purity-fill");
+const hudPauseBtn = document.querySelector("#hud-pause-btn");
+const hudRestartBtn = document.querySelector("#hud-restart-btn");
+let isGamePaused = false;
 const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
@@ -1811,6 +1823,17 @@ if (
   !(level3FinalElixirs instanceof HTMLElement) ||
   !(level3FinalScore instanceof HTMLElement) ||
   !(restartCampaignButton instanceof HTMLButtonElement) ||
+  !(hudLevel instanceof HTMLElement) ||
+  !(hudScore instanceof HTMLElement) ||
+  !(hudTimer instanceof HTMLElement) ||
+  !(hudTempLeftVal instanceof HTMLElement) ||
+  !(hudTempLeftFill instanceof HTMLElement) ||
+  !(hudTempRightVal instanceof HTMLElement) ||
+  !(hudTempRightFill instanceof HTMLElement) ||
+  !(hudPurityVal instanceof HTMLElement) ||
+  !(hudPurityFill instanceof HTMLElement) ||
+  !(hudPauseBtn instanceof HTMLButtonElement) ||
+  !(hudRestartBtn instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2601,14 +2624,17 @@ function animateScene(timestamp) {
   if (timestamp - lastFrameAt >= 1000 / 30) {
     const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
-    updatePlayer(deltaTime);
-    updateStealth(deltaTime);
-    updatePlaster(deltaTime);
-    updateTemperatures(deltaTime);
-    updateApparatus(deltaTime);
-    updateLevel1Guide();
-    updateLevel2Guide();
-    updateLevel3Guide();
+    if (!isGamePaused) {
+      updatePlayer(deltaTime);
+      updateStealth(deltaTime);
+      updatePlaster(deltaTime);
+      updateTemperatures(deltaTime);
+      updateApparatus(deltaTime);
+      updateLevel1Guide();
+      updateLevel2Guide();
+      updateLevel3Guide();
+    }
+    updateHud();
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
@@ -3031,8 +3057,72 @@ restartCampaignButton.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+function updateHud() {
+  const level = levels[selectedLevelId];
+  hudLevel.textContent = level ? level.number : "I";
+  hudScore.textContent = String(apparatus.score);
+  hudTimer.textContent = formatPlasterTime(plaster.remaining);
+
+  const leftTemp = Math.round(apparatus.leftTemperature);
+  const rightTemp = Math.round(apparatus.rightTemperature);
+  hudTempLeftVal.textContent = `${leftTemp}°C`;
+  hudTempRightVal.textContent = `${rightTemp}°C`;
+  hudTempLeftFill.style.width = `${Math.min(100, Math.max(0, leftTemp))}%`;
+  hudTempRightFill.style.width = `${Math.min(100, Math.max(0, rightTemp))}%`;
+
+  const purityPercent = Math.round(Math.min(100, Math.max(0, apparatus.collectionProgress * 100)));
+  hudPurityVal.textContent = `${purityPercent}%`;
+  hudPurityFill.style.width = `${purityPercent}%`;
+}
+
+function togglePause() {
+  isGamePaused = !isGamePaused;
+  hudPauseBtn.setAttribute("aria-pressed", String(isGamePaused));
+  hudPauseBtn.textContent = isGamePaused ? "RESUME" : "PAUSE";
+  if (isGamePaused) {
+    keysDown.clear();
+    player.walking = false;
+    player.quietWalking = false;
+  }
+}
+
+function restartCurrentLevel() {
+  isGamePaused = false;
+  hudPauseBtn.setAttribute("aria-pressed", "false");
+  hudPauseBtn.textContent = "PAUSE";
+  player.x = 145;
+  player.y = 507;
+  player.target = null;
+  player.walking = false;
+  player.quietWalking = false;
+  stealth.noise = 0;
+  apparatus.collectionProgress = 0;
+  apparatus.leftTemperature = AMBIENT_TEMPERATURE;
+  apparatus.rightTemperature = AMBIENT_TEMPERATURE;
+  apparatus.leftTripped = false;
+  apparatus.rightTripped = false;
+  applyLevel(selectedLevelId);
+  resetPlaster();
+  updateHud();
+}
+
+hudPauseBtn.addEventListener("click", togglePause);
+hudRestartBtn.addEventListener("click", restartCurrentLevel);
+window.addEventListener("keydown", (event) => {
+  if (gameScreen.hidden) {
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === "p") {
+    togglePause();
+  } else if (key === "r") {
+    restartCurrentLevel();
+  }
+});
+
 updateStealth(0);
 updatePlaster(0);
 updateLevel1Guide();
 updateLevel2Guide();
 updateLevel3Guide();
+updateHud();

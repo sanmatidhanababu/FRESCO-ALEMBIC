@@ -1528,6 +1528,121 @@ h1 em {
   border-left: 3px solid #9e3d33;
 }
 
+.game-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #1b2238, #14192b);
+  border-bottom: 1px solid rgba(212, 175, 95, 0.32);
+  color: #ece2cc;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.hud-stat span {
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  color: #b7a885;
+}
+
+.hud-stat strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f4d898;
+}
+
+.hud-meters {
+  gap: 10px;
+}
+
+.hud-mini-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 68px;
+}
+
+.hud-mini-meter span {
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  color: #b7a885;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.hud-mini-meter b {
+  color: #f1e6cf;
+}
+
+.hud-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hud-bar i {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: #d89643;
+  transition: width 140ms linear;
+}
+
+.hud-bar-pure i {
+  background: #4fa88a;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(214, 178, 92, 0.55);
+  background: rgba(214, 178, 92, 0.18);
+  color: #f7e6bd;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.hud-btn:hover,
+.hud-btn:focus-visible {
+  background: rgba(214, 178, 92, 0.34);
+}
+
+.hud-btn[aria-pressed="true"] {
+  background: #c28e34;
+  color: #171b2e;
+}
+
+.hud-btn-secondary {
+  border-color: rgba(188, 112, 96, 0.55);
+  background: rgba(188, 96, 82, 0.2);
+  color: #f7dcd6;
+}
+
+.hud-btn-secondary:hover,
+.hud-btn-secondary:focus-visible {
+  background: rgba(188, 96, 82, 0.36);
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;

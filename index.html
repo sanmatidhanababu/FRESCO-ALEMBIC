@@ -91,6 +91,22 @@
               <span class="scene-location"><span aria-hidden="true">⌖</span> <span id="scene-location-name">THE OLD WORKSHOP</span></span>
               <span class="frame-coordinates">FLORENTIA <b>◆</b> 1478</span>
             </div>
+            <div class="game-hud" id="game-hud" role="region" aria-label="Game heads-up display">
+              <div class="hud-group">
+                <div class="hud-stat"><span>LEVEL</span><strong id="hud-level">I</strong></div>
+                <div class="hud-stat"><span>SCORE</span><strong id="hud-score">0</strong></div>
+                <div class="hud-stat"><span>TIMER</span><strong id="hud-timer">03:00</strong></div>
+              </div>
+              <div class="hud-group hud-meters">
+                <div class="hud-mini-meter"><span>L <b id="hud-temp-left-val">20°C</b></span><div class="hud-bar"><i id="hud-temp-left-fill"></i></div></div>
+                <div class="hud-mini-meter"><span>R <b id="hud-temp-right-val">20°C</b></span><div class="hud-bar"><i id="hud-temp-right-fill"></i></div></div>
+                <div class="hud-mini-meter"><span>PURE <b id="hud-purity-val">0%</b></span><div class="hud-bar hud-bar-pure"><i id="hud-purity-fill"></i></div></div>
+              </div>
+              <div class="hud-actions">
+                <button class="hud-btn" id="hud-pause-btn" type="button" aria-pressed="false">PAUSE</button>
+                <button class="hud-btn hud-btn-secondary" id="hud-restart-btn" type="button">RESTART</button>
+              </div>
+            </div>
             <div class="game-stage">
               <canvas
                 id="game-canvas"
