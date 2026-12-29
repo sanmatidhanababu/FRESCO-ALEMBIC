@@ -1694,8 +1694,10 @@ const continueLevel2Button = document.querySelector("#continue-level2");
 const level2Guide = document.querySelector("#level2-guide");
 const level2LaneLeft = document.querySelector("#level2-lane-left");
 const level2LaneLeftStatus = document.querySelector("#level2-lane-left-status");
+const level2ProgressLeft = document.querySelector("#level2-progress-left");
 const level2LaneRight = document.querySelector("#level2-lane-right");
 const level2LaneRightStatus = document.querySelector("#level2-lane-right-status");
+const level2ProgressRight = document.querySelector("#level2-progress-right");
 const level2ElixirProgress = document.querySelector("#level2-elixir-progress");
 const level2Hint = document.querySelector("#level2-hint");
 const level2Completion = document.querySelector("#level2-completion");
@@ -1770,8 +1772,10 @@ if (
   !(level2Guide instanceof HTMLElement) ||
   !(level2LaneLeft instanceof HTMLElement) ||
   !(level2LaneLeftStatus instanceof HTMLElement) ||
+  !(level2ProgressLeft instanceof HTMLElement) ||
   !(level2LaneRight instanceof HTMLElement) ||
   !(level2LaneRightStatus instanceof HTMLElement) ||
+  !(level2ProgressRight instanceof HTMLElement) ||
   !(level2ElixirProgress instanceof HTMLElement) ||
   !(level2Hint instanceof HTMLElement) ||
   !(level2Completion instanceof HTMLElement) ||
@@ -2517,13 +2521,24 @@ function applyLevel(levelId) {
   level1Guide.hidden = selectedLevelId !== "atelier";
   level2Guide.hidden = selectedLevelId !== "observatory";
   activePlasterDryTime = selectedLevelId === "observatory" ? LEVEL2_PLASTER_DRY_TIME : PLASTER_DRY_TIME;
-  sentries[0].speed = selectedLevelId === "observatory" ? 52 : 34;
-  sentries[1].speed = selectedLevelId === "observatory" ? 48 : 32;
   if (selectedLevelId === "observatory") {
+    sentries[0].minX = 155;
+    sentries[0].maxX = 420;
+    sentries[0].speed = 58;
+    sentries[1].minX = 540;
+    sentries[1].maxX = 810;
+    sentries[1].speed = 54;
     level2State.leftDone = false;
     level2State.rightDone = false;
     level2State.baselineCollected = apparatus.pureCollected;
     resetPlaster();
+  } else {
+    sentries[0].minX = 165;
+    sentries[0].maxX = 475;
+    sentries[0].speed = 34;
+    sentries[1].minX = 485;
+    sentries[1].maxX = 795;
+    sentries[1].speed = 32;
   }
 }
 
@@ -2871,6 +2886,23 @@ function updateLevel2Guide() {
   level2LaneRight.dataset.state = level2State.rightDone ? "done" : rightActive ? "active" : "idle";
   level2LaneRightStatus.textContent = level2State.rightDone ? "ISOLATED" : rightActive ? "PURIFYING" : "READY";
 
+  const leftProgress = level2State.leftDone
+    ? 100
+    : leftActive
+      ? Math.round(Math.min(100, apparatus.collectionProgress * 100))
+      : 0;
+  const rightProgress = level2State.rightDone
+    ? 100
+    : rightActive
+      ? Math.round(Math.min(100, apparatus.collectionProgress * 100))
+      : 0;
+  level2ProgressLeft.style.width = `${leftProgress}%`;
+  level2ProgressRight.style.width = `${rightProgress}%`;
+
+  const tightTempWarn =
+    (leftActive && (apparatus.leftTemperature < 64 || apparatus.leftTemperature > 78)) ||
+    (rightActive && (apparatus.rightTemperature < 64 || apparatus.rightTemperature > 78));
+
   const clampedCount = Math.min(2, isolatedInLevel2);
   level2ElixirProgress.textContent = `${clampedCount} / 2`;
 
@@ -2880,10 +2912,12 @@ function updateLevel2Guide() {
     level2Hint.textContent = "Warning: Both heaters are on! Turn one off to keep each lane pure.";
   } else if (plaster.expired) {
     level2Hint.textContent = "The lime plaster set before both lanes finished. Reset plaster to retry.";
+  } else if (tightTempWarn) {
+    level2Hint.textContent = "Temp challenge! Level 2 demands a tighter 64–78°C sweet spot.";
   } else if (clampedCount === 1) {
     level2Hint.textContent = "One lane complete! Switch to the opposite heater while staying quiet past sentries.";
   } else {
-    level2Hint.textContent = "Tighter timing (02:00) and faster sentries! Isolate one lane at a time to purify 2 elixirs.";
+    level2Hint.textContent = "Tighter timing (02:00), 64–78°C sweet spot, and faster zoned sentries!";
   }
 
   level2Completion.hidden = clampedCount < 2;

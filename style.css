@@ -1410,6 +1410,29 @@ h1 em {
   color: #245744;
 }
 
+.level2-lane-bar {
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgba(56, 62, 68, 0.16);
+}
+
+.level2-lane-bar span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: #48798e;
+  transition: width 160ms linear, background-color 180ms ease;
+}
+
+.level2-lane[data-state="active"] .level2-lane-bar span {
+  background: #b88a34;
+}
+
+.level2-lane[data-state="done"] .level2-lane-bar span {
+  background: #3d856c;
+}
+
 .level2-progress {
   margin: 8px 0 0;
   font-size: 0.7rem;
