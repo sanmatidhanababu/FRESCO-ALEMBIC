@@ -1677,6 +1677,9 @@ const plasterMeter = document.querySelector("#plaster-meter");
 const plasterFill = document.querySelector("#plaster-fill");
 const plasterNote = document.querySelector("#plaster-note");
 const resetPlasterButton = document.querySelector("#reset-plaster");
+const level1Guide = document.querySelector("#level1-guide");
+const level1Hint = document.querySelector("#level1-hint");
+const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
 const leftTemperatureFill = document.querySelector("#left-temperature-fill");
@@ -1734,6 +1737,8 @@ if (
   !(plasterFill instanceof HTMLElement) ||
   !(plasterNote instanceof HTMLElement) ||
   !(resetPlasterButton instanceof HTMLButtonElement) ||
+  !(level1Guide instanceof HTMLElement) ||
+  !(level1Hint instanceof HTMLElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2470,6 +2475,7 @@ function applyLevel(levelId) {
   sceneLocationName.textContent = level.location;
   objectiveTitle.textContent = level.objective;
   objectiveCopy.textContent = level.description;
+  level1Guide.hidden = selectedLevelId !== "atelier";
 }
 
 function renderPendingLevel() {
@@ -2495,6 +2501,7 @@ function animateScene(timestamp) {
     updatePlaster(deltaTime);
     updateTemperatures(deltaTime);
     updateApparatus(deltaTime);
+    updateLevel1Guide();
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
 
@@ -2716,5 +2723,65 @@ function resetPlaster() {
 
 resetPlasterButton.addEventListener("click", resetPlaster);
 
+function updateLevel1Guide() {
+  if (selectedLevelId !== "atelier") {
+    return;
+  }
+
+  const singleHeater = apparatus.leftHeat !== apparatus.rightHeat;
+  const anyHeater = apparatus.leftHeat || apparatus.rightHeat;
+  const inSafeRange = anyHeater && areActiveHeatersInSafeRange();
+  const overheated = isHeaterOverTemperature() || apparatus.leftTripped || apparatus.rightTripped;
+  const steps = {
+    power: apparatus.powered,
+    heater: apparatus.powered && singleHeater,
+    condenser: apparatus.powered && apparatus.condenserOn,
+    temp: apparatus.powered && singleHeater && inSafeRange && !overheated,
+    collect: apparatus.pureCollected >= 1
+  };
+
+  let activeStep = null;
+  let hint = "Level 1 Complete! You purified your first elixir safely.";
+
+  if (steps.collect) {
+    level1Guide.dataset.complete = "true";
+  } else {
+    level1Guide.dataset.complete = "false";
+    if (!steps.power) {
+      activeStep = "power";
+      hint = "Hint: Press E or toggle Network Power to power the alembic.";
+    } else if (overheated) {
+      activeStep = "temp";
+      hint = "Warning: Overheating! Lower heater intensity to stay within 60–82°C.";
+    } else if (apparatus.leftHeat && apparatus.rightHeat) {
+      activeStep = "heater";
+      hint = "Hint: Turn off one heater — a pure elixir needs only a single heat source.";
+    } else if (!steps.heater) {
+      activeStep = "heater";
+      hint = "Hint: Switch on either the Left or Right Heater.";
+    } else if (!steps.condenser) {
+      activeStep = "condenser";
+      hint = "Hint: Turn on the Condenser to cool vapor into pure elixir drops.";
+    } else if (!steps.temp) {
+      activeStep = "temp";
+      hint = "Hint: Adjust heater intensity to hold the temperature between 60°C and 82°C.";
+    } else {
+      activeStep = "collect";
+      hint = "Hint: Great! Keep the heat steady while the collection flask fills.";
+    }
+  }
+
+  level1StepItems.forEach((item) => {
+    const key = item.dataset.step;
+    item.classList.toggle("is-done", Boolean(key && steps[key]));
+    item.classList.toggle("is-active", !steps.collect && key === activeStep);
+  });
+
+  if (level1Hint.textContent !== hint) {
+    level1Hint.textContent = hint;
+  }
+}
+
 updateStealth(0);
 updatePlaster(0);
+updateLevel1Guide();

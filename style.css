@@ -1209,6 +1209,89 @@ h1 em {
   background: #b63c32;
 }
 
+.level1-guide {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(164, 134, 72, 0.28);
+}
+
+.level1-guide-kicker {
+  margin: 0 0 8px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #8f6b2e;
+}
+
+.level1-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.level1-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  font-size: 0.72rem;
+  color: #6b675c;
+  border: 1px solid transparent;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.level1-steps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  border-radius: 50%;
+  background: rgba(120, 112, 96, 0.18);
+  color: #5c564a;
+  flex-shrink: 0;
+}
+
+.level1-steps li.is-active {
+  color: #3f311b;
+  font-weight: 600;
+  background: rgba(214, 178, 92, 0.18);
+  border-color: rgba(182, 142, 54, 0.45);
+}
+
+.level1-steps li.is-active span {
+  background: #b88a34;
+  color: #fff8ea;
+}
+
+.level1-steps li.is-done {
+  color: #2f6b56;
+}
+
+.level1-steps li.is-done span {
+  background: #3d856c;
+  color: #f4fff9;
+}
+
+.level1-hint {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #5e4722;
+  background: rgba(232, 206, 140, 0.24);
+  border-left: 3px solid #b88a34;
+}
+
+.level1-guide[data-complete="true"] .level1-hint {
+  color: #245744;
+  background: rgba(146, 206, 180, 0.28);
+  border-left-color: #3d856c;
+}
+
 .side-rail {
   display: flex;
   flex-direction: column;
