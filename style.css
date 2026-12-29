@@ -1,0 +1,254 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  background: #10151b;
+  color: #f1eee6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --muted: #8a9298;
+  --line: rgba(235, 232, 220, 0.12);
+  --accent: #d4aa67;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(39, 57, 64, 0.32), transparent 58%),
+    #10151b;
+}
+
+.app {
+  width: min(1120px, calc(100% - 64px));
+  margin: 0 auto;
+}
+
+.topbar {
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.wordmark-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(212, 170, 103, 0.62);
+  border-radius: 50%;
+  color: var(--accent);
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.wordmark-name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.wordmark-name span {
+  color: var(--accent);
+}
+
+.project-label,
+.eyebrow,
+.chapter-label,
+.frame-topline,
+.frame-bottomline,
+.engine-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.project-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9dc89c;
+  box-shadow: 0 0 10px rgba(157, 200, 156, 0.45);
+}
+
+.game-section {
+  padding: 49px 0 30px;
+}
+
+.game-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 23px;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4vw, 39px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.chapter-label {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.chapter-label span {
+  color: var(--accent);
+}
+
+.game-frame {
+  overflow: hidden;
+  padding: 0 17px;
+  border: 1px solid rgba(235, 232, 220, 0.16);
+  border-radius: 5px;
+  background: #171e23;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.frame-topline,
+.frame-bottomline {
+  height: 37px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #788187;
+  font-size: 8px;
+}
+
+.frame-topline b,
+.frame-bottomline b {
+  color: #c7b58f;
+  font-weight: 600;
+}
+
+.game-stage {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(235, 232, 220, 0.1);
+  background: #17252b;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 19px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.game-footer p {
+  margin: 0;
+}
+
+.footer-mark {
+  margin-right: 8px;
+  color: var(--accent);
+}
+
+.engine-label {
+  font-size: 8px;
+}
+
+.engine-label strong {
+  margin-left: 5px;
+  color: #c4c9c5;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .app {
+    width: min(100% - 32px, 1120px);
+  }
+
+  .topbar {
+    height: 68px;
+  }
+
+  .wordmark-name {
+    font-size: 9px;
+  }
+
+  .project-label {
+    font-size: 7px;
+  }
+
+  .game-section {
+    padding-top: 37px;
+  }
+
+  .chapter-label {
+    font-size: 7px;
+  }
+
+  .game-frame {
+    padding: 0 9px;
+  }
+
+  .frame-topline,
+  .frame-bottomline {
+    height: 31px;
+    font-size: 6px;
+  }
+
+  .game-footer {
+    align-items: flex-start;
+    gap: 14px;
+    font-size: 10px;
+  }
+
+  .engine-label {
+    white-space: nowrap;
+    font-size: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot {
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.5;
+      box-shadow: 0 0 3px rgba(157, 200, 156, 0.2);
+    }
+  }
+}
