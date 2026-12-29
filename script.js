@@ -1679,6 +1679,11 @@ const plasterNote = document.querySelector("#plaster-note");
 const resetPlasterButton = document.querySelector("#reset-plaster");
 const level1Guide = document.querySelector("#level1-guide");
 const level1Hint = document.querySelector("#level1-hint");
+const level1Completion = document.querySelector("#level1-completion");
+const level1Status = document.querySelector("#level1-status");
+const level1ElixirCount = document.querySelector("#level1-elixir-count");
+const level1Score = document.querySelector("#level1-score");
+const continueLevel2Button = document.querySelector("#continue-level2");
 const level1StepItems = [...document.querySelectorAll("#level1-steps [data-step]")];
 const leftHeatControl = document.querySelector("#left-heat-control");
 const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
@@ -1739,6 +1744,11 @@ if (
   !(resetPlasterButton instanceof HTMLButtonElement) ||
   !(level1Guide instanceof HTMLElement) ||
   !(level1Hint instanceof HTMLElement) ||
+  !(level1Completion instanceof HTMLElement) ||
+  !(level1Status instanceof HTMLElement) ||
+  !(level1ElixirCount instanceof HTMLElement) ||
+  !(level1Score instanceof HTMLElement) ||
+  !(continueLevel2Button instanceof HTMLButtonElement) ||
   !(leftHeatControl instanceof HTMLElement) ||
   !(leftTemperatureMeter instanceof HTMLElement) ||
   !(leftTemperatureFill instanceof HTMLElement) ||
@@ -2780,7 +2790,20 @@ function updateLevel1Guide() {
   if (level1Hint.textContent !== hint) {
     level1Hint.textContent = hint;
   }
+
+  level1Completion.hidden = !steps.collect;
+  if (steps.collect) {
+    level1Status.textContent = "COMPLETE";
+    level1ElixirCount.textContent = String(apparatus.pureCollected);
+    level1Score.textContent = String(apparatus.score);
+  }
 }
+
+continueLevel2Button.addEventListener("click", () => {
+  applyLevel("observatory");
+  resetPlaster();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 updateStealth(0);
 updatePlaster(0);
