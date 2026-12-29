@@ -36,7 +36,6 @@ function drawWorkshop() {
   drawFloatingLights(ctx);
   drawTable(ctx);
   drawFlask(ctx);
-  drawCaption(ctx);
 }
 
 function drawWindow(ctx) {
@@ -211,19 +210,6 @@ function drawFlask(ctx) {
   ctx.arc(1, 402, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-}
-
-function drawCaption(ctx) {
-  const shade = ctx.createLinearGradient(0, 440, 0, height);
-  shade.addColorStop(0, "rgba(16, 20, 21, 0)");
-  shade.addColorStop(1, "rgba(16, 20, 21, 0.56)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 420, width, 120);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(249, 237, 211, 0.91)";
-  ctx.font = 'italic 22px Georgia, "Times New Roman", serif';
-  ctx.fillText("Every great discovery begins somewhere.", width / 2, 496);
 }
 
 drawWorkshop();

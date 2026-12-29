@@ -3,59 +3,116 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#10151b">
-    <meta name="description" content="FRESCO ALEMBIC - a small world of craft and discovery.">
+    <meta name="theme-color" content="#171b32">
+    <meta name="description" content="FRESCO ALEMBIC - a Renaissance-inspired world of craft and discovery.">
     <title>FRESCO ALEMBIC</title>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
   </head>
   <body>
-    <main class="app">
+    <div class="page-ornament" aria-hidden="true"></div>
+    <main class="app" id="game">
       <header class="topbar">
-        <a class="wordmark" href="#" aria-label="FRESCO ALEMBIC home">
-          <span class="wordmark-icon" aria-hidden="true">F</span>
+        <a class="wordmark" href="#game" aria-label="FRESCO ALEMBIC home">
+          <span class="wordmark-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+              <circle cx="20" cy="20" r="16"></circle>
+              <path d="M25 12h-9v16m0-8h7"></path>
+            </svg>
+          </span>
           <span class="wordmark-name">FRESCO <span>ALEMBIC</span></span>
         </a>
-        <div class="project-label">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>GAME PROTOTYPE</span>
+        <div class="topbar-meta">
+          <span class="edition-label">AN ATELIER ADVENTURE</span>
+          <span class="edition-divider" aria-hidden="true"></span>
+          <span class="project-label"><span class="status-dot" aria-hidden="true"></span> CHAPTER I</span>
         </div>
       </header>
 
       <section class="game-section" aria-labelledby="game-title">
         <div class="game-heading">
-          <div>
-            <p class="eyebrow">A WORLD IN THE MAKING</p>
-            <h1 id="game-title">The Workshop</h1>
+          <div class="heading-copy">
+            <p class="eyebrow"><span aria-hidden="true">✳</span> A WORLD IN THE MAKING</p>
+            <h1 id="game-title">The <em>Alchemist's</em> Atelier</h1>
+            <p class="intro-copy">Where old-world wonder meets the art of discovery.</p>
           </div>
-          <p class="chapter-label"><span>01</span> &nbsp; THE BEGINNING</p>
+          <div class="chapter-seal" aria-label="Chapter one">
+            <span class="seal-caption">ACT</span>
+            <span class="seal-number">I</span>
+            <span class="seal-caption">OF V</span>
+          </div>
         </div>
 
-        <div class="game-frame">
-          <div class="frame-topline" aria-hidden="true">
-            <span>FIELD NOTES <b>01</b></span>
-            <span>EST. 2026</span>
-          </div>
-          <div class="game-stage">
-            <canvas
-              id="game-canvas"
-              width="960"
-              height="540"
-              role="img"
-              aria-label="A quiet alchemist's workshop at dusk, with a glowing flask on a wooden table."
-            >
-              Your browser does not support the HTML5 canvas.
-            </canvas>
-          </div>
-          <div class="frame-bottomline" aria-hidden="true">
-            <span>AN INTERACTIVE CANVAS EXPERIENCE</span>
-            <span>BUILD <b>0001</b></span>
-          </div>
+        <div class="game-layout">
+          <section class="game-frame" aria-label="Game view">
+            <div class="frame-topline">
+              <span><span class="frame-symbol" aria-hidden="true">✳</span> FIELD STUDY <b>01</b></span>
+              <span class="scene-location"><span aria-hidden="true">⌖</span> THE OLD WORKSHOP</span>
+              <span class="frame-coordinates">FLORENTIA <b>◆</b> 1478</span>
+            </div>
+            <div class="game-stage">
+              <canvas
+                id="game-canvas"
+                width="960"
+                height="540"
+                role="img"
+                aria-label="A quiet alchemist's workshop at dusk, with a glowing flask on a wooden table."
+              >
+                Your browser does not support the HTML5 canvas.
+              </canvas>
+              <div class="scene-vignette" aria-hidden="true"></div>
+              <div class="scene-caption" aria-hidden="true">
+                <span class="caption-rule"></span>
+                <span>Every great discovery begins somewhere.</span>
+                <span class="caption-rule"></span>
+              </div>
+            </div>
+            <div class="game-controls">
+              <span class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span>MOVE</span></span>
+              <span class="control-hint"><kbd>E</kbd> <span>INTERACT</span></span>
+              <span class="control-hint"><kbd>J</kbd> <span>JOURNAL</span></span>
+            </div>
+          </section>
+
+          <aside class="side-rail" aria-label="Chapter details">
+            <section class="side-card objective-card" aria-labelledby="objective-title">
+              <div class="card-heading">
+                <span class="card-icon" aria-hidden="true">✦</span>
+                <p class="card-kicker">YOUR PURPOSE</p>
+              </div>
+              <h2 id="objective-title">A first spark</h2>
+              <p class="card-copy">Explore the atelier. A forgotten formula waits to be found.</p>
+              <div class="progress-meta"><span>DISCOVERIES</span><span>0 <i>/</i> 3</span></div>
+              <div class="progress-track" role="progressbar" aria-label="Discoveries" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+                <span></span>
+              </div>
+            </section>
+
+            <section class="side-card satchel-card" aria-labelledby="satchel-title">
+              <div class="card-heading">
+                <span class="card-icon" aria-hidden="true">⌑</span>
+                <p class="card-kicker">KEEPSAKES</p>
+              </div>
+              <h2 id="satchel-title">The satchel</h2>
+              <div class="satchel-slots" aria-label="Three empty inventory slots">
+                <span class="satchel-slot"><span aria-hidden="true">◇</span></span>
+                <span class="satchel-slot"><span aria-hidden="true">✳</span></span>
+                <span class="satchel-slot"><span aria-hidden="true">◌</span></span>
+              </div>
+              <p class="satchel-note">Your collected curiosities will appear here.</p>
+            </section>
+
+            <section class="journal-note" aria-label="Journal note">
+              <span class="note-mark" aria-hidden="true">“</span>
+              <p>Beauty is the splendour of truth.</p>
+              <span class="note-credit">— A NOTE IN THE MARGIN</span>
+            </section>
+          </aside>
         </div>
 
         <footer class="game-footer">
           <p><span class="footer-mark" aria-hidden="true">✳</span> A little room for big ideas.</p>
-          <p class="engine-label">POWERED BY <strong>HTML5 CANVAS</strong></p>
+          <p class="engine-label">AN ORIGINAL CANVAS EXPERIENCE <span>·</span> BUILD 0001</p>
         </footer>
       </section>
     </main>
