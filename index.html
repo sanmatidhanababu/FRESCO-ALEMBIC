@@ -121,8 +121,53 @@
                   <span>LIVE SYSTEM STATUS</span>
                   <strong id="system-status" aria-live="polite">STANDBY</strong>
                 </div>
-                <p id="system-detail">Use one heating chamber with condenser cooling for pure elixir.</p>
+                <p id="system-detail">Keep one heating flask at 60–82°C and engage condenser cooling for pure elixir.</p>
                 <p class="system-feedback" id="system-feedback" aria-live="polite" aria-atomic="true"></p>
+              </div>
+              <div class="temperature-controls" aria-label="Heating flask temperature controls">
+                <section class="heat-control" id="left-heat-control" data-heat-chamber="left" data-temperature-state="cool">
+                  <div class="heat-control-heading">
+                    <label for="left-heat-intensity">LEFT HEATING FLASK</label>
+                    <strong id="left-temperature-reading">20°C</strong>
+                  </div>
+                  <div
+                    class="temperature-meter"
+                    id="left-temperature-meter"
+                    role="meter"
+                    aria-label="Left heating flask temperature"
+                    aria-valuemin="20"
+                    aria-valuemax="100"
+                    aria-valuenow="20"
+                    aria-valuetext="20 degrees Celsius, cool"
+                  ><span id="left-temperature-fill"></span></div>
+                  <div class="heat-control-state">
+                    <span id="left-temperature-state" aria-live="polite" aria-atomic="true">COOL</span>
+                    <span>INTENSITY <output id="left-intensity-reading" for="left-heat-intensity">50%</output></span>
+                  </div>
+                  <input id="left-heat-intensity" type="range" min="0" max="100" step="1" value="50" aria-label="Left heating flask intensity">
+                </section>
+                <section class="heat-control" id="right-heat-control" data-heat-chamber="right" data-temperature-state="cool">
+                  <div class="heat-control-heading">
+                    <label for="right-heat-intensity">RIGHT HEATING FLASK</label>
+                    <strong id="right-temperature-reading">20°C</strong>
+                  </div>
+                  <div
+                    class="temperature-meter"
+                    id="right-temperature-meter"
+                    role="meter"
+                    aria-label="Right heating flask temperature"
+                    aria-valuemin="20"
+                    aria-valuemax="100"
+                    aria-valuenow="20"
+                    aria-valuetext="20 degrees Celsius, cool"
+                  ><span id="right-temperature-fill"></span></div>
+                  <div class="heat-control-state">
+                    <span id="right-temperature-state" aria-live="polite" aria-atomic="true">COOL</span>
+                    <span>INTENSITY <output id="right-intensity-reading" for="right-heat-intensity">50%</output></span>
+                  </div>
+                  <input id="right-heat-intensity" type="range" min="0" max="100" step="1" value="50" aria-label="Right heating flask intensity">
+                </section>
+                <p class="temperature-hint">SAFE RANGE 60–82°C · REDUCE INTENSITY NEAR 75°C</p>
               </div>
               <div class="collection-summary">
                 <span>PURE ELIXIR</span>
@@ -161,7 +206,7 @@
                   <span>COLLECTION FLASK</span><strong>OPEN</strong>
                 </button>
               </div>
-              <p class="apparatus-note">Select a component here or in the scene.</p>
+              <p class="apparatus-note">Adjust intensity to hold 60–82°C. Select components here or in the scene.</p>
             </section>
 
             <section class="side-card objective-card" aria-labelledby="objective-title">
@@ -223,7 +268,7 @@
         <ol class="instruction-list">
           <li><span>01</span><div><strong>Choose a chapter</strong><p>Use Select Level to pick the place where your journey begins.</p></div></li>
           <li><span>02</span><div><strong>Enter the atelier</strong><p>Start Game opens the selected scene. Return to the title whenever you wish.</p></div></li>
-          <li><span>03</span><div><strong>Isolate a pure elixir</strong><p>Power the network, light exactly one heating chamber, engage the condenser, and keep the pipe valve and collection flask open. Using both chambers clouds the batch; a cold condenser is needed to collect liquid. Click the apparatus or use the workshop controls.</p></div></li>
+          <li><span>03</span><div><strong>Isolate a pure elixir</strong><p>Power the network, heat exactly one flask to 60–82°C, engage the condenser, and keep the pipe valve and collection flask open. Adjust intensity before the flask overheats; both chambers cloud the batch. Click the apparatus or use the workshop controls.</p></div></li>
         </ol>
         <div class="dialog-footer">
           <span class="dialog-note">TAKE YOUR TIME. WONDER IS THE POINT.</span>

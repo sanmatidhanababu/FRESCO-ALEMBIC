@@ -744,6 +744,132 @@ h1 em {
   line-height: 1.45;
 }
 
+.temperature-controls {
+  display: grid;
+  gap: 7px;
+  margin: 11px 0 12px;
+}
+
+.heat-control {
+  padding: 8px 9px 7px;
+  border: 1px solid rgba(68, 65, 58, 0.16);
+  background: rgba(244, 238, 223, 0.58);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.heat-control-heading,
+.heat-control-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heat-control-heading label,
+.heat-control-state {
+  color: #82785f;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.heat-control-heading strong {
+  color: #367c68;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.temperature-meter {
+  height: 7px;
+  margin: 7px 0 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(69, 70, 78, 0.16);
+}
+
+.temperature-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6d9c83, #c4a261);
+  transition: width 160ms linear, background 160ms ease;
+}
+
+.heat-control-state span:first-child {
+  color: #64816a;
+}
+
+.heat-control-state output {
+  margin-left: 3px;
+  color: #59463c;
+  font-size: 8px;
+}
+
+.heat-control input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 15px;
+  margin: 4px 0 0;
+  accent-color: #648b6d;
+  cursor: pointer;
+}
+
+.heat-control input[type="range"]:focus-visible {
+  outline: 2px solid rgba(166, 126, 66, 0.8);
+  outline-offset: 2px;
+}
+
+.heat-control[data-temperature-state="warming"] .heat-control-state span:first-child,
+.heat-control[data-temperature-state="warning"] .heat-control-state span:first-child {
+  color: #a66e32;
+}
+
+.heat-control[data-temperature-state="warning"] {
+  border-color: rgba(190, 131, 54, 0.62);
+  background: rgba(239, 216, 171, 0.3);
+}
+
+.heat-control[data-temperature-state="warning"] .temperature-meter span {
+  background: linear-gradient(90deg, #c9a45c, #dc8244);
+}
+
+.heat-control[data-temperature-state="warning"] input[type="range"] {
+  accent-color: #bf7839;
+}
+
+.heat-control[data-temperature-state="danger"],
+.heat-control[data-temperature-state="tripped"] {
+  border-color: rgba(174, 76, 58, 0.72);
+  background: rgba(190, 91, 68, 0.11);
+}
+
+.heat-control[data-temperature-state="danger"] .heat-control-heading strong,
+.heat-control[data-temperature-state="tripped"] .heat-control-heading strong,
+.heat-control[data-temperature-state="danger"] .heat-control-state span:first-child,
+.heat-control[data-temperature-state="tripped"] .heat-control-state span:first-child {
+  color: #a34032;
+}
+
+.heat-control[data-temperature-state="danger"] .temperature-meter span,
+.heat-control[data-temperature-state="tripped"] .temperature-meter span {
+  background: linear-gradient(90deg, #d27c43, #b63c32);
+}
+
+.heat-control[data-temperature-state="danger"] input[type="range"],
+.heat-control[data-temperature-state="tripped"] input[type="range"] {
+  accent-color: #b63c32;
+}
+
+.temperature-hint {
+  margin: 0;
+  color: #8a806c;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
 .system-feedback:empty {
   display: none;
 }

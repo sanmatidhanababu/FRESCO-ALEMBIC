@@ -28,10 +28,23 @@ const networkNodes = [
   [570, 365],
   [615, 332]
 ];
+const AMBIENT_TEMPERATURE = 20;
+const SAFE_TEMPERATURE_MIN = 60;
+const SAFE_TEMPERATURE_MAX = 82;
+const HIGH_TEMPERATURE = 75;
+const DANGER_TEMPERATURE = 90;
+const SAFETY_CUTOFF_TEMPERATURE = 96;
+const MAX_TEMPERATURE = 100;
 const apparatus = {
   powered: false,
   leftHeat: false,
+  leftIntensity: 50,
+  leftTemperature: AMBIENT_TEMPERATURE,
+  leftTripped: false,
   rightHeat: false,
+  rightIntensity: 50,
+  rightTemperature: AMBIENT_TEMPERATURE,
+  rightTripped: false,
   valveOpen: true,
   condenserOn: false,
   collectorOpen: true,
@@ -54,8 +67,24 @@ function isCondensing() {
   return isNetworkFlowing() && apparatus.condenserOn;
 }
 
-function isPureRecipe() {
+function areActiveHeatersInSafeRange() {
+  return (!apparatus.leftHeat ||
+      (apparatus.leftTemperature >= SAFE_TEMPERATURE_MIN && apparatus.leftTemperature <= SAFE_TEMPERATURE_MAX)) &&
+    (!apparatus.rightHeat ||
+      (apparatus.rightTemperature >= SAFE_TEMPERATURE_MIN && apparatus.rightTemperature <= SAFE_TEMPERATURE_MAX));
+}
+
+function isPureConfiguration() {
   return isCondensing() && apparatus.leftHeat !== apparatus.rightHeat;
+}
+
+function isPureRecipe() {
+  return isPureConfiguration() && areActiveHeatersInSafeRange();
+}
+
+function isHeaterOverTemperature() {
+  return (apparatus.leftHeat && apparatus.leftTemperature > SAFE_TEMPERATURE_MAX) ||
+    (apparatus.rightHeat && apparatus.rightTemperature > SAFE_TEMPERATURE_MAX);
 }
 
 const tableLegs = [
@@ -106,8 +135,26 @@ function drawWorkshop(time = 0) {
   drawNetworkLines(ctx, time);
   drawAlembic(ctx, 478, 383, time);
   drawSideEquipment(ctx, time);
-  drawHeatingChamber(ctx, 390, 391, apparatus.leftHeat, time);
-  drawHeatingChamber(ctx, 540, 391, apparatus.rightHeat, time);
+  drawHeatingChamber(
+    ctx,
+    390,
+    391,
+    apparatus.leftHeat,
+    time,
+    apparatus.leftTemperature,
+    apparatus.leftIntensity,
+    apparatus.leftTripped
+  );
+  drawHeatingChamber(
+    ctx,
+    540,
+    391,
+    apparatus.rightHeat,
+    time,
+    apparatus.rightTemperature,
+    apparatus.rightIntensity,
+    apparatus.rightTripped
+  );
   drawNetworkHardware(ctx, time);
   drawCondensationEffects(ctx, time);
   drawPlayer(ctx, player, time);
@@ -706,7 +753,7 @@ function traceNetworkPipes(ctx) {
   ctx.lineTo(540, 389);
 }
 
-function drawHeatingChamber(ctx, x, baseY, heated, time) {
+function drawHeatingChamber(ctx, x, baseY, heated, time, temperature, intensity, tripped) {
   ctx.save();
   ctx.fillStyle = "rgba(28, 25, 27, 0.42)";
   ctx.beginPath();
@@ -733,7 +780,7 @@ function drawHeatingChamber(ctx, x, baseY, heated, time) {
   ctx.beginPath();
   ctx.ellipse(x, baseY - 20, 17, 5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = heated ? "#f3c46d" : "#947b58";
+  ctx.strokeStyle = tripped ? "#c64c3b" : temperature >= HIGH_TEMPERATURE ? "#d28a43" : heated ? "#f3c46d" : "#947b58";
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -741,11 +788,16 @@ function drawHeatingChamber(ctx, x, baseY, heated, time) {
   ctx.beginPath();
   ctx.ellipse(x, baseY - 8, 8, 7, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (heated) {
-    const flameHeight = 8 + Math.sin(time * 9 + x) * 2;
+  if (heated && intensity > 0) {
+    const flameHeight = 5 + intensity * 0.11 + Math.sin(time * 9 + x) * 2;
+    const flameColor = temperature >= DANGER_TEMPERATURE
+      ? ["rgba(255, 219, 134, 0.98)", "rgba(207, 49, 37, 0.16)"]
+      : temperature >= HIGH_TEMPERATURE
+        ? ["rgba(255, 231, 147, 0.98)", "rgba(224, 114, 42, 0.13)"]
+        : ["rgba(255, 239, 169, 0.98)", "rgba(219, 87, 43, 0.12)"];
     const flame = ctx.createLinearGradient(0, baseY - flameHeight, 0, baseY - 4);
-    flame.addColorStop(0, "rgba(255, 239, 169, 0.98)");
-    flame.addColorStop(1, "rgba(219, 87, 43, 0.12)");
+    flame.addColorStop(0, flameColor[0]);
+    flame.addColorStop(1, flameColor[1]);
     ctx.fillStyle = flame;
     ctx.beginPath();
     ctx.moveTo(x - 5, baseY - 6);
@@ -767,6 +819,28 @@ function drawHeatingChamber(ctx, x, baseY, heated, time) {
     ctx.fillRect(-2, -2, 4, 4);
     ctx.restore();
   }
+
+  const meterWidth = Math.max(0, Math.min(30, ((temperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 30));
+  const meterColor = tripped || temperature >= DANGER_TEMPERATURE
+    ? "#bb4938"
+    : temperature >= HIGH_TEMPERATURE
+      ? "#d1813e"
+      : "#73a17b";
+  ctx.fillStyle = tripped ? "rgba(82, 34, 33, 0.96)" : "rgba(32, 37, 45, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(x - 20, baseY - 45, 40, 18, 3);
+  ctx.fill();
+  ctx.strokeStyle = tripped ? "#de7860" : "rgba(232, 205, 150, 0.7)";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.fillStyle = tripped ? "#ffd3b8" : "#f1e5c8";
+  ctx.font = "bold 7px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`${Math.round(temperature)}°C`, x, baseY - 37);
+  ctx.fillStyle = "rgba(231, 222, 193, 0.24)";
+  ctx.fillRect(x - 15, baseY - 33, 30, 3);
+  ctx.fillStyle = meterColor;
+  ctx.fillRect(x - 15, baseY - 33, meterWidth, 3);
   ctx.restore();
 }
 
@@ -808,7 +882,7 @@ function drawNetworkHardware(ctx, time) {
     ctx.stroke();
   }
 
-  if (isCondensing()) {
+  if (isCondensing() && areActiveHeatersInSafeRange()) {
     const dropY = 335 + (Math.sin(time * 5) + 1) * 3;
     ctx.fillStyle = isPureRecipe() ? "rgba(137, 244, 205, 0.9)" : "rgba(246, 183, 109, 0.92)";
     ctx.shadowColor = isPureRecipe() ? "#80edc4" : "#eaa25c";
@@ -822,32 +896,35 @@ function drawNetworkHardware(ctx, time) {
 
 function drawCondensationEffects(ctx, time) {
   if (isNetworkFlowing()) {
+    const liquidReady = isCondensing() && areActiveHeatersInSafeRange();
     const pure = isPureRecipe();
     const liquidColor = pure ? "rgba(151, 250, 211, 0.96)" : "rgba(255, 194, 112, 0.94)";
     ctx.save();
     ctx.shadowColor = pure ? "#8df0c8" : "#f0a15a";
     ctx.shadowBlur = 8;
 
-    [[390, apparatus.leftHeat], [540, apparatus.rightHeat]].forEach(([sourceX, active], sourceIndex) => {
-      if (!active) {
-        return;
-      }
+    if (liquidReady) {
+      [[390, apparatus.leftHeat], [540, apparatus.rightHeat]].forEach(([sourceX, active], sourceIndex) => {
+        if (!active) {
+          return;
+        }
 
-      for (let index = 0; index < 2; index += 1) {
-        const progress = (time * 0.42 + index * 0.48 + sourceIndex * 0.22) % 1;
-        const x = sourceX < 478
-          ? sourceX + progress * 37
-          : sourceX - progress * 13;
-        ctx.fillStyle = liquidColor;
-        ctx.beginPath();
-        ctx.ellipse(x, 365, 2.2, 1.7, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
+        for (let index = 0; index < 2; index += 1) {
+          const progress = (time * 0.42 + index * 0.48 + sourceIndex * 0.22) % 1;
+          const x = sourceX < 478
+            ? sourceX + progress * 37
+            : sourceX - progress * 13;
+          ctx.fillStyle = liquidColor;
+          ctx.beginPath();
+          ctx.ellipse(x, 365, 2.2, 1.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
 
     for (let index = 0; index < 3; index += 1) {
       const progress = (time * 0.3 + index / 3) % 1;
-      if (apparatus.condenserOn) {
+      if (liquidReady) {
         if (progress < 0.3) {
           const segment = progress / 0.3;
           const x = 500 + segment * 66;
@@ -862,7 +939,7 @@ function drawCondensationEffects(ctx, time) {
           ctx.beginPath();
           ctx.ellipse(568 + Math.sin(segment * Math.PI * 3) * 2, 268 + segment * 39, 2, 3, 0, 0, Math.PI * 2);
           ctx.fill();
-        } else {
+        } else if (!apparatus.condenserOn || isHeaterOverTemperature()) {
           const segment = (progress - 0.76) / 0.24;
           ctx.fillStyle = liquidColor;
           ctx.beginPath();
@@ -1428,6 +1505,20 @@ const pureCount = document.querySelector("#pure-count");
 const impureCount = document.querySelector("#impure-count");
 const collectionProgressBar = document.querySelector("#collection-progress");
 const collectionFill = document.querySelector("#collection-fill");
+const leftHeatControl = document.querySelector("#left-heat-control");
+const leftTemperatureMeter = document.querySelector("#left-temperature-meter");
+const leftTemperatureFill = document.querySelector("#left-temperature-fill");
+const leftTemperatureReading = document.querySelector("#left-temperature-reading");
+const leftTemperatureState = document.querySelector("#left-temperature-state");
+const leftHeatIntensityInput = document.querySelector("#left-heat-intensity");
+const leftIntensityReading = document.querySelector("#left-intensity-reading");
+const rightHeatControl = document.querySelector("#right-heat-control");
+const rightTemperatureMeter = document.querySelector("#right-temperature-meter");
+const rightTemperatureFill = document.querySelector("#right-temperature-fill");
+const rightTemperatureReading = document.querySelector("#right-temperature-reading");
+const rightTemperatureState = document.querySelector("#right-temperature-state");
+const rightHeatIntensityInput = document.querySelector("#right-heat-intensity");
+const rightIntensityReading = document.querySelector("#right-intensity-reading");
 const apparatusControlButtons = [...document.querySelectorAll("[data-apparatus-control]")];
 const levelButtons = [...document.querySelectorAll("[data-level]")];
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1459,6 +1550,20 @@ if (
   !(impureCount instanceof HTMLElement) ||
   !(collectionProgressBar instanceof HTMLElement) ||
   !(collectionFill instanceof HTMLElement) ||
+  !(leftHeatControl instanceof HTMLElement) ||
+  !(leftTemperatureMeter instanceof HTMLElement) ||
+  !(leftTemperatureFill instanceof HTMLElement) ||
+  !(leftTemperatureReading instanceof HTMLElement) ||
+  !(leftTemperatureState instanceof HTMLElement) ||
+  !(leftHeatIntensityInput instanceof HTMLInputElement) ||
+  !(leftIntensityReading instanceof HTMLOutputElement) ||
+  !(rightHeatControl instanceof HTMLElement) ||
+  !(rightTemperatureMeter instanceof HTMLElement) ||
+  !(rightTemperatureFill instanceof HTMLElement) ||
+  !(rightTemperatureReading instanceof HTMLElement) ||
+  !(rightTemperatureState instanceof HTMLElement) ||
+  !(rightHeatIntensityInput instanceof HTMLInputElement) ||
+  !(rightIntensityReading instanceof HTMLOutputElement) ||
   apparatusControlButtons.length !== 6 ||
   levelButtons.length === 0
 ) {
@@ -1518,12 +1623,106 @@ function updateCollectionDisplay() {
   }
 }
 
+function updateTemperatureDisplay() {
+  const chambers = [
+    {
+      active: apparatus.leftHeat,
+      control: leftHeatControl,
+      fill: leftTemperatureFill,
+      intensity: apparatus.leftIntensity,
+      intensityInput: leftHeatIntensityInput,
+      intensityReading: leftIntensityReading,
+      meter: leftTemperatureMeter,
+      reading: leftTemperatureReading,
+      temperature: apparatus.leftTemperature,
+      tripped: apparatus.leftTripped,
+      state: leftTemperatureState
+    },
+    {
+      active: apparatus.rightHeat,
+      control: rightHeatControl,
+      fill: rightTemperatureFill,
+      intensity: apparatus.rightIntensity,
+      intensityInput: rightHeatIntensityInput,
+      intensityReading: rightIntensityReading,
+      meter: rightTemperatureMeter,
+      reading: rightTemperatureReading,
+      temperature: apparatus.rightTemperature,
+      tripped: apparatus.rightTripped,
+      state: rightTemperatureState
+    }
+  ];
+  let statusChanged = false;
+
+  chambers.forEach((chamber) => {
+    const temperature = Math.round(chamber.temperature);
+    let statusKey;
+    let statusLabel;
+    let accessibleStatus;
+
+    if (chamber.tripped) {
+      statusKey = "tripped";
+      statusLabel = "TRIPPED · COOL BELOW 82°C";
+      accessibleStatus = "safety cutout, cool below 82 degrees Celsius before restarting";
+    } else if (chamber.temperature >= DANGER_TEMPERATURE) {
+      statusKey = "danger";
+      statusLabel = "OVERHEATING · LOWER HEAT";
+      accessibleStatus = "overheating, lower heating intensity";
+    } else if (chamber.temperature >= HIGH_TEMPERATURE) {
+      statusKey = "warning";
+      statusLabel = "HIGH HEAT · REDUCE";
+      accessibleStatus = "high heat, reduce intensity";
+    } else if (chamber.temperature >= SAFE_TEMPERATURE_MIN) {
+      statusKey = "safe";
+      statusLabel = "SAFE · 60–82°C";
+      accessibleStatus = "safe operating temperature";
+    } else if (chamber.active && chamber.intensity > 0) {
+      statusKey = "warming";
+      statusLabel = "WARMING TO 60°C";
+      accessibleStatus = "warming to safe operating temperature";
+    } else if (chamber.temperature > AMBIENT_TEMPERATURE + 2) {
+      statusKey = "cooling";
+      statusLabel = "COOLING";
+      accessibleStatus = "cooling";
+    } else {
+      statusKey = "cool";
+      statusLabel = "COOL · READY";
+      accessibleStatus = "cool and ready";
+    }
+
+    if (chamber.control.dataset.temperatureState !== statusKey) {
+      chamber.control.dataset.temperatureState = statusKey;
+      statusChanged = true;
+    }
+    chamber.reading.textContent = `${temperature}°C`;
+    chamber.state.textContent = statusLabel;
+    chamber.intensityReading.textContent = `${chamber.intensity}%`;
+    chamber.intensityInput.setAttribute("aria-valuetext", `${chamber.intensity}% intensity`);
+    chamber.meter.setAttribute("aria-valuenow", String(temperature));
+    chamber.meter.setAttribute("aria-valuetext", `${temperature} degrees Celsius; ${accessibleStatus}`);
+    chamber.fill.style.width = `${Math.max(0, Math.min(100, ((chamber.temperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100))}%`;
+  });
+
+  return statusChanged;
+}
+
 function updateSystemStatus() {
   const heatOn = apparatus.leftHeat || apparatus.rightHeat;
+  const heating = (apparatus.leftHeat && apparatus.leftIntensity > 0) ||
+    (apparatus.rightHeat && apparatus.rightIntensity > 0);
+  const activeTemperatures = [
+    apparatus.leftHeat ? apparatus.leftTemperature : null,
+    apparatus.rightHeat ? apparatus.rightTemperature : null
+  ].filter((temperature) => temperature !== null);
+  const hottestTemperature = activeTemperatures.length > 0 ? Math.max(...activeTemperatures) : AMBIENT_TEMPERATURE;
+  const safetyCutout = apparatus.leftTripped || apparatus.rightTripped;
   let status;
   let detail;
 
-  if (!apparatus.powered) {
+  if (safetyCutout) {
+    status = "SAFETY CUTOUT";
+    detail = "A heating flask shut down. Lower its intensity and let it cool below 82°C.";
+  } else if (!apparatus.powered) {
     status = heatOn ? "HEATERS ON" : "STANDBY";
     detail = heatOn
       ? "The hearths are lit, but network power is off."
@@ -1537,6 +1736,17 @@ function updateSystemStatus() {
   } else if (!heatOn) {
     status = "PRIMED";
     detail = "The pipes are ready. Light either heating chamber to begin.";
+  } else if (hottestTemperature >= DANGER_TEMPERATURE) {
+    status = "OVERHEATING";
+    detail = "Lower heating intensity now. Collection pauses until each active flask cools.";
+  } else if (hottestTemperature >= HIGH_TEMPERATURE) {
+    status = "HIGH TEMPERATURE";
+    detail = "Reduce heating intensity; the ideal operating range is 60–82°C.";
+  } else if (!areActiveHeatersInSafeRange()) {
+    status = heating ? "WARMING UP" : "TOO COOL";
+    detail = heating
+      ? "The active flask must reach 60°C before distillation can flow."
+      : "Raise heating intensity to bring the active flask into the safe range.";
   } else if (apparatus.collectionProgress > 0 && !apparatus.batchPure) {
     status = "IMPURE BATCH";
     detail = "This batch has been contaminated. Finish collection before starting a pure run.";
@@ -1559,7 +1769,9 @@ function updateSystemStatus() {
     (!apparatus.powered && heatOn) ||
       (apparatus.powered && (!apparatus.valveOpen || !apparatus.collectorOpen)) ||
       (apparatus.powered && heatOn && (!apparatus.condenserOn || (apparatus.leftHeat && apparatus.rightHeat))) ||
-      (apparatus.collectionProgress > 0 && !apparatus.batchPure)
+      (apparatus.collectionProgress > 0 && !apparatus.batchPure) ||
+      safetyCutout ||
+      (heatOn && hottestTemperature >= HIGH_TEMPERATURE)
   );
   networkStatus.textContent = status;
   networkStatus.classList.toggle("is-active", isNetworkFlowing());
@@ -1604,16 +1816,56 @@ function updateSystemStatus() {
   });
 
   updateCollectionDisplay();
+  updateTemperatureDisplay();
+}
+
+function updateTemperatures(deltaTime) {
+  const heatedChambers = [
+    { active: apparatus.leftHeat, side: "left" },
+    { active: apparatus.rightHeat, side: "right" }
+  ];
+  let safetyCutoutActivated = false;
+
+  heatedChambers.forEach(({ active, side }) => {
+    const intensity = apparatus[`${side}Intensity`];
+    const temperatureKey = `${side}Temperature`;
+    const trippedKey = `${side}Tripped`;
+    const temperature = apparatus[temperatureKey];
+    const targetTemperature = active
+      ? AMBIENT_TEMPERATURE + intensity * 0.9
+      : AMBIENT_TEMPERATURE;
+    const response = active ? 0.28 : 0.16;
+    apparatus[temperatureKey] = Math.max(
+      AMBIENT_TEMPERATURE,
+      Math.min(MAX_TEMPERATURE, temperature + (targetTemperature - temperature) * deltaTime * response)
+    );
+
+    if (active && apparatus[temperatureKey] >= SAFETY_CUTOFF_TEMPERATURE) {
+      apparatus[`${side}Heat`] = false;
+      apparatus[trippedKey] = true;
+      safetyCutoutActivated = true;
+    } else if (!apparatus[`${side}Heat`] && apparatus[trippedKey] && apparatus[temperatureKey] <= SAFE_TEMPERATURE_MAX) {
+      apparatus[trippedKey] = false;
+    }
+  });
+
+  const temperatureStatusChanged = updateTemperatureDisplay();
+  if (safetyCutoutActivated || temperatureStatusChanged) {
+    updateSystemStatus();
+  }
 }
 
 function updateApparatus(deltaTime) {
   apparatus.feedbackTime = Math.max(0, apparatus.feedbackTime - deltaTime);
 
-  if (apparatus.collectionProgress > 0 && !isPureRecipe()) {
+  if (
+    apparatus.collectionProgress > 0 &&
+    (!isPureConfiguration() || isHeaterOverTemperature())
+  ) {
     apparatus.batchPure = false;
   }
 
-  if (!isCondensing()) {
+  if (!isCondensing() || !areActiveHeatersInSafeRange()) {
     updateCollectionDisplay();
     return;
   }
@@ -1654,9 +1906,19 @@ function toggleApparatusComponent(component) {
       apparatus.powered = !apparatus.powered;
       break;
     case "heat-left":
+      if (apparatus.leftTripped) {
+        systemFeedback.textContent = "Safety lockout: lower the left intensity and let the flask cool below 82°C before restarting.";
+        systemFeedback.classList.remove("is-success");
+        return;
+      }
       apparatus.leftHeat = !apparatus.leftHeat;
       break;
     case "heat-right":
+      if (apparatus.rightTripped) {
+        systemFeedback.textContent = "Safety lockout: lower the right intensity and let the flask cool below 82°C before restarting.";
+        systemFeedback.classList.remove("is-success");
+        return;
+      }
       apparatus.rightHeat = !apparatus.rightHeat;
       break;
     case "valve":
@@ -1672,7 +1934,10 @@ function toggleApparatusComponent(component) {
       throw new Error(`Unknown alembic component control: ${component}`);
   }
 
-  if (apparatus.collectionProgress > 0 && !isPureRecipe()) {
+  if (
+    apparatus.collectionProgress > 0 &&
+    (!isPureConfiguration() || isHeaterOverTemperature())
+  ) {
     apparatus.batchPure = false;
   }
   updateSystemStatus();
@@ -1860,6 +2125,14 @@ apparatusControlButtons.forEach((button) => {
     toggleApparatusComponent(button.dataset.apparatusControl);
   });
 });
+leftHeatIntensityInput.addEventListener("input", () => {
+  apparatus.leftIntensity = leftHeatIntensityInput.valueAsNumber;
+  updateSystemStatus();
+});
+rightHeatIntensityInput.addEventListener("input", () => {
+  apparatus.rightIntensity = rightHeatIntensityInput.valueAsNumber;
+  updateSystemStatus();
+});
 document.addEventListener("keydown", (event) => {
   if (gameScreen.hidden || [...document.querySelectorAll("dialog")].some((dialog) => dialog.open)) {
     return;
@@ -1924,6 +2197,7 @@ function animateScene(timestamp) {
     const deltaTime = lastFrameAt === 0 ? 1 / 30 : Math.min((timestamp - lastFrameAt) / 1000, 0.05);
     lastFrameAt = timestamp;
     updatePlayer(deltaTime);
+    updateTemperatures(deltaTime);
     updateApparatus(deltaTime);
     drawWorkshop(motionPreference.matches ? 0 : timestamp / 1000);
   }
